@@ -1,3 +1,4 @@
+
 package com.airquality.agents;
 
 import jade.core.Runtime;
@@ -7,7 +8,13 @@ import jade.wrapper.AgentContainer;
 import jade.wrapper.AgentController;
 import jade.wrapper.StaleProxyException;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 public class Main {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(Main.class.getName());
 
     public static void main(String[] args) {
 
@@ -15,49 +22,89 @@ public class Main {
 
         Profile profile = new ProfileImpl();
 
-        profile.setParameter(Profile.GUI, "true");
-        profile.setParameter(Profile.MAIN_PORT, "1100");
+        profile.setParameter(
+                Profile.GUI,
+                String.valueOf(AgentConfig.GUI_ENABLED)
+        );
+
+        profile.setParameter(
+                Profile.MAIN_PORT,
+                AgentConfig.MAIN_PORT
+        );
 
         AgentContainer container =
                 runtime.createMainContainer(profile);
 
-        String[] stations = {
-            "Aotizhongxin",
-            "Changping",
-            "Dingling"
-        };
+        if (container == null) {
+            LOGGER.severe("Impossible de creer le conteneur JADE.");
+            return;
+        }
 
         try {
-        	AgentController prediction = container.createNewAgent(
-        		    "Prediction",
-        		    PredictionAgent.class.getName(),
-        		    null
-        		);
 
-        		prediction.start();
-        	AgentController coordinator =
-        		    container.createNewAgent(
-        		        "Coordinator",
-        		        CoordinatorAgent.class.getName(),
-        		        null
-        		    );
+            startAgent(
+                    container,
+                    AgentConfig.PREDICTION_NAME,
+                    PredictionAgent.class
+            );
 
-        		coordinator.start();
+            startAgent(
+                    container,
+                    AgentConfig.COORDINATOR_NAME,
+                    CoordinatorAgent.class
+            );
 
-            for (String station : stations) {
+            for (String station : AgentConfig.STATIONS) {
 
-                AgentController agent =
-                    container.createNewAgent(
+                startAgent(
+                        container,
                         station,
-                        StationAgent.class.getName(),
-                        null
-                    );
-
-                agent.start();
+                        StationAgent.class
+                );
             }
+            
+
+            LOGGER.info(
+                    "Plateforme SMA initialisee : "
+                    + (AgentConfig.EXPECTED_STATIONS + 2)
+                    + " agents applicatifs demarres."
+            );
 
         } catch (StaleProxyException e) {
-            e.printStackTrace();
+
+            LOGGER.log(
+                    Level.SEVERE,
+                    "Erreur lors du demarrage des agents.",
+                    e
+            );
+
+            try {
+                container.kill();
+            } catch (StaleProxyException shutdownError) {
+                LOGGER.log(
+                        Level.SEVERE,
+                        "Erreur lors de l'arret du conteneur.",
+                        shutdownError
+                );
+            }
         }
+    }
+
+    private static void startAgent(
+            AgentContainer container,
+            String name,
+            Class<?> agentClass
+    ) throws StaleProxyException {
+
+        AgentController controller =
+                container.createNewAgent(
+                        name,
+                        agentClass.getName(),
+                        null
+                );
+
+        controller.start();
+
+        LOGGER.info("Demarrage demande pour : " + name);
     }
 }
