@@ -28,6 +28,13 @@ public class Main {
         };
 
         try {
+        	AgentController prediction = container.createNewAgent(
+        		    "Prediction",
+        		    PredictionAgent.class.getName(),
+        		    null
+        		);
+
+        		prediction.start();
         	AgentController coordinator =
         		    container.createNewAgent(
         		        "Coordinator",

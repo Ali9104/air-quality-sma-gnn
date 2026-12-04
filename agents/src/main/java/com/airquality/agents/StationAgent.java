@@ -7,6 +7,9 @@ import jade.core.AID;
 import jade.lang.acl.ACLMessage;	
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.MessageTemplate;
+import java.util.HashMap;
+import java.util.Map;
+
 public class StationAgent extends Agent {
 
     private static final long serialVersionUID = 1L;
@@ -15,6 +18,11 @@ public class StationAgent extends Agent {
     private long cycle = 0;
     private final Random random = new Random();
     private String[] neighbors;
+    private final Map<Long, Double> localMeasurements =
+    	    new HashMap<>();
+
+    	private final Map<Long, Map<String, Double>> neighborMeasurements =
+    	    new HashMap<>();
 
     @Override
     protected void setup() {
@@ -49,6 +57,7 @@ public class StationAgent extends Agent {
                 double pm10 = pm25 + random.nextDouble() * 60;
                 double temperature = 5 + random.nextDouble() * 30;
                 double humidity = 20 + random.nextDouble() * 70;
+                localMeasurements.put(cycle, pm25);
 
                 System.out.printf(
                     "[%s] PM2.5: %.2f | PM10: %.2f | TEMP: %.2f | HUM: %.2f%n",
@@ -82,6 +91,7 @@ public class StationAgent extends Agent {
 
                     send(neighborMessage);
                 }
+                computeCollaborativeAverage(cycle);
             }
         });
         addBehaviour(new CyclicBehaviour(this) {
@@ -113,11 +123,15 @@ public class StationAgent extends Agent {
                         long receivedCycle = Long.parseLong(values[0]);
 
                         double neighborPm25 = Double.parseDouble(values[1]);
+                        neighborMeasurements
+                        .computeIfAbsent(receivedCycle, k -> new HashMap<>())
+                        .put(sender, neighborPm25);
 
                         System.out.printf(
                             "[%s] Voisin : %s | Cycle : %d | PM2.5 : %.2f%n",
                             stationName, sender, receivedCycle, neighborPm25
                         );
+                        computeCollaborativeAverage(receivedCycle);
 
                     } catch (NumberFormatException e) {
                         System.err.println("Message voisin invalide");
@@ -129,6 +143,42 @@ public class StationAgent extends Agent {
             }
         });
 
+    }
+    private void computeCollaborativeAverage(long currentCycle) {
+
+        Double localPm25 = localMeasurements.get(currentCycle);
+
+        if (localPm25 == null) {
+            return;
+        }
+
+        Map<String, Double> received =
+            neighborMeasurements.getOrDefault(
+                currentCycle, new HashMap<>()
+            );
+
+        double total = localPm25;
+
+        for (String neighbor : neighbors) {
+
+            Double neighborPm25 = received.get(neighbor);
+
+            if (neighborPm25 == null) {
+                return;
+            }
+
+            total += neighborPm25;
+        }
+
+        double average = total / (neighbors.length + 1);
+
+        System.out.printf(
+            "[%s] Cycle %d | PM2.5 local : %.2f | Moyenne collaborative : %.2f%n",
+            stationName, currentCycle, localPm25, average
+        );
+
+        localMeasurements.remove(currentCycle);
+        neighborMeasurements.remove(currentCycle);
     }
 
     @Override

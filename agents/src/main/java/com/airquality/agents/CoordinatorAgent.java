@@ -7,6 +7,8 @@ import jade.lang.acl.MessageTemplate;
 
 import java.util.HashMap;
 import java.util.Map;
+import jade.core.AID;
+import java.util.StringJoiner;
 
 public class CoordinatorAgent extends Agent {
 
@@ -71,6 +73,8 @@ public class CoordinatorAgent extends Agent {
 
                             aggregateMeasurements(cycle, measurements);
 
+                            sendToPrediction(cycle, measurements);
+
                             collections.remove(cycle);
                         }
 
@@ -111,6 +115,47 @@ public class CoordinatorAgent extends Agent {
 
         System.out.println("==============================");
     }
+    private void sendToPrediction(
+    	    long cycle,
+    	    Map<String, double[]> measurements
+    	) {
+
+    	    StringJoiner content = new StringJoiner(";");
+
+    	    content.add(String.valueOf(cycle));
+
+    	    for (String station : new String[]{
+    	        "Aotizhongxin", "Changping", "Dingling"
+    	    }) {
+
+    	        double[] data = measurements.get(station);
+
+    	        content.add(
+    	            station + "," +
+    	            data[0] + "," +
+    	            data[1] + "," +
+    	            data[2] + "," +
+    	            data[3]
+    	        );
+    	    }
+
+    	    ACLMessage message = new ACLMessage(ACLMessage.INFORM);
+
+    	    message.addReceiver(
+    	        new AID("Prediction", AID.ISLOCALNAME)
+    	    );
+
+    	    message.setOntology("prediction-request");
+
+    	    message.setContent(content.toString());
+
+    	    send(message);
+
+    	    System.out.println(
+    	        "[Coordinateur] Cycle " + cycle
+    	        + " transmis au PredictionAgent"
+    	    );
+    	}
 
     @Override
     protected void takeDown() {
