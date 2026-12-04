@@ -1,0 +1,27 @@
+# Maven
+target/
+
+# Eclipse
+bin/
+.project
+.classpath
+.settings/
+.metadata/
+
+# Java
+*.class
+
+# Logs
+*.log
+
+# Python (pour les autres membres)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment variables
+.env
+# JADE
+APDescription.txt
+MTPs-*.txt
