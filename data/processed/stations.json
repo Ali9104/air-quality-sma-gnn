@@ -1,0 +1,410 @@
+{
+  "order": [
+    "Aotizhongxin",
+    "Changping",
+    "Dingling",
+    "Dongsi",
+    "Guanyuan",
+    "Gucheng",
+    "Huairou",
+    "Nongzhanguan",
+    "Shunyi",
+    "Tiantan",
+    "Wanliu",
+    "Wanshouxigong"
+  ],
+  "k": 3,
+  "sigma_km": 15.792,
+  "k_comparison": [
+    {
+      "k": 1,
+      "edges": 8,
+      "connected": false,
+      "mean_distance_km": 8.9,
+      "mean_pm25_correlation": 0.941
+    },
+    {
+      "k": 2,
+      "edges": 18,
+      "connected": true,
+      "mean_distance_km": 13.45,
+      "mean_pm25_correlation": 0.927
+    },
+    {
+      "k": 3,
+      "edges": 25,
+      "connected": true,
+      "mean_distance_km": 14.92,
+      "mean_pm25_correlation": 0.922
+    },
+    {
+      "k": 4,
+      "edges": 33,
+      "connected": true,
+      "mean_distance_km": 17.31,
+      "mean_pm25_correlation": 0.914
+    },
+    {
+      "k": 5,
+      "edges": 41,
+      "connected": true,
+      "mean_distance_km": 19.07,
+      "mean_pm25_correlation": 0.908
+    },
+    {
+      "k": 6,
+      "edges": 48,
+      "connected": true,
+      "mean_distance_km": 20.68,
+      "mean_pm25_correlation": 0.903
+    }
+  ],
+  "stations": [
+    {
+      "index": 0,
+      "name": "Aotizhongxin",
+      "latitude": 39.982,
+      "longitude": 116.397,
+      "neighbors": [
+        {
+          "name": "Changping",
+          "distance_km": 29.74,
+          "weight": 0.0288
+        },
+        {
+          "name": "Dongsi",
+          "distance_km": 6.13,
+          "weight": 0.8599
+        },
+        {
+          "name": "Guanyuan",
+          "distance_km": 7.69,
+          "weight": 0.7888
+        },
+        {
+          "name": "Nongzhanguan",
+          "distance_km": 7.4,
+          "weight": 0.8027
+        },
+        {
+          "name": "Shunyi",
+          "distance_km": 27.24,
+          "weight": 0.051
+        },
+        {
+          "name": "Wanliu",
+          "distance_km": 9.39,
+          "weight": 0.7023
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "Changping",
+      "latitude": 40.217,
+      "longitude": 116.23,
+      "neighbors": [
+        {
+          "name": "Aotizhongxin",
+          "distance_km": 29.74,
+          "weight": 0.0288
+        },
+        {
+          "name": "Dingling",
+          "distance_km": 8.38,
+          "weight": 0.7544
+        },
+        {
+          "name": "Huairou",
+          "distance_km": 35.95,
+          "weight": 0.0056
+        },
+        {
+          "name": "Wanliu",
+          "distance_km": 26.03,
+          "weight": 0.0661
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Dingling",
+      "latitude": 40.292,
+      "longitude": 116.22,
+      "neighbors": [
+        {
+          "name": "Changping",
+          "distance_km": 8.38,
+          "weight": 0.7544
+        },
+        {
+          "name": "Huairou",
+          "distance_km": 34.83,
+          "weight": 0.0077
+        },
+        {
+          "name": "Wanliu",
+          "distance_km": 34.39,
+          "weight": 0.0087
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "Dongsi",
+      "latitude": 39.929,
+      "longitude": 116.417,
+      "neighbors": [
+        {
+          "name": "Aotizhongxin",
+          "distance_km": 6.13,
+          "weight": 0.8599
+        },
+        {
+          "name": "Guanyuan",
+          "distance_km": 6.65,
+          "weight": 0.8375
+        },
+        {
+          "name": "Nongzhanguan",
+          "distance_km": 3.86,
+          "weight": 0.9421
+        },
+        {
+          "name": "Tiantan",
+          "distance_km": 4.86,
+          "weight": 0.9097
+        },
+        {
+          "name": "Wanshouxigong",
+          "distance_km": 7.93,
+          "weight": 0.7771
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "name": "Guanyuan",
+      "latitude": 39.929,
+      "longitude": 116.339,
+      "neighbors": [
+        {
+          "name": "Aotizhongxin",
+          "distance_km": 7.69,
+          "weight": 0.7888
+        },
+        {
+          "name": "Dongsi",
+          "distance_km": 6.65,
+          "weight": 0.8375
+        },
+        {
+          "name": "Gucheng",
+          "distance_km": 13.32,
+          "weight": 0.4908
+        },
+        {
+          "name": "Tiantan",
+          "distance_km": 7.52,
+          "weight": 0.7973
+        },
+        {
+          "name": "Wanliu",
+          "distance_km": 7.83,
+          "weight": 0.7823
+        },
+        {
+          "name": "Wanshouxigong",
+          "distance_km": 5.78,
+          "weight": 0.8747
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "name": "Gucheng",
+      "latitude": 39.914,
+      "longitude": 116.184,
+      "neighbors": [
+        {
+          "name": "Guanyuan",
+          "distance_km": 13.32,
+          "weight": 0.4908
+        },
+        {
+          "name": "Wanliu",
+          "distance_km": 11.96,
+          "weight": 0.5636
+        },
+        {
+          "name": "Wanshouxigong",
+          "distance_km": 14.88,
+          "weight": 0.4115
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "name": "Huairou",
+      "latitude": 40.328,
+      "longitude": 116.628,
+      "neighbors": [
+        {
+          "name": "Changping",
+          "distance_km": 35.95,
+          "weight": 0.0056
+        },
+        {
+          "name": "Dingling",
+          "distance_km": 34.83,
+          "weight": 0.0077
+        },
+        {
+          "name": "Shunyi",
+          "distance_km": 22.47,
+          "weight": 0.1321
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "Nongzhanguan",
+      "latitude": 39.937,
+      "longitude": 116.461,
+      "neighbors": [
+        {
+          "name": "Aotizhongxin",
+          "distance_km": 7.4,
+          "weight": 0.8027
+        },
+        {
+          "name": "Dongsi",
+          "distance_km": 3.86,
+          "weight": 0.9421
+        },
+        {
+          "name": "Shunyi",
+          "distance_km": 26.82,
+          "weight": 0.0559
+        },
+        {
+          "name": "Tiantan",
+          "distance_km": 7.31,
+          "weight": 0.8073
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "Shunyi",
+      "latitude": 40.127,
+      "longitude": 116.655,
+      "neighbors": [
+        {
+          "name": "Aotizhongxin",
+          "distance_km": 27.24,
+          "weight": 0.051
+        },
+        {
+          "name": "Huairou",
+          "distance_km": 22.47,
+          "weight": 0.1321
+        },
+        {
+          "name": "Nongzhanguan",
+          "distance_km": 26.82,
+          "weight": 0.0559
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "Tiantan",
+      "latitude": 39.886,
+      "longitude": 116.407,
+      "neighbors": [
+        {
+          "name": "Dongsi",
+          "distance_km": 4.86,
+          "weight": 0.9097
+        },
+        {
+          "name": "Guanyuan",
+          "distance_km": 7.52,
+          "weight": 0.7973
+        },
+        {
+          "name": "Nongzhanguan",
+          "distance_km": 7.31,
+          "weight": 0.8073
+        },
+        {
+          "name": "Wanshouxigong",
+          "distance_km": 4.78,
+          "weight": 0.9126
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "Wanliu",
+      "latitude": 39.987,
+      "longitude": 116.287,
+      "neighbors": [
+        {
+          "name": "Aotizhongxin",
+          "distance_km": 9.39,
+          "weight": 0.7023
+        },
+        {
+          "name": "Changping",
+          "distance_km": 26.03,
+          "weight": 0.0661
+        },
+        {
+          "name": "Dingling",
+          "distance_km": 34.39,
+          "weight": 0.0087
+        },
+        {
+          "name": "Guanyuan",
+          "distance_km": 7.83,
+          "weight": 0.7823
+        },
+        {
+          "name": "Gucheng",
+          "distance_km": 11.96,
+          "weight": 0.5636
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "name": "Wanshouxigong",
+      "latitude": 39.878,
+      "longitude": 116.352,
+      "neighbors": [
+        {
+          "name": "Dongsi",
+          "distance_km": 7.93,
+          "weight": 0.7771
+        },
+        {
+          "name": "Guanyuan",
+          "distance_km": 5.78,
+          "weight": 0.8747
+        },
+        {
+          "name": "Gucheng",
+          "distance_km": 14.88,
+          "weight": 0.4115
+        },
+        {
+          "name": "Tiantan",
+          "distance_km": 4.78,
+          "weight": 0.9126
+        }
+      ]
+    }
+  ]
+}

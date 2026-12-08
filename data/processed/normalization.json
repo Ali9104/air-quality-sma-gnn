@@ -1,0 +1,38 @@
+{
+  "method": "z-score",
+  "fitted_on": "train",
+  "features": [
+    "PM2.5",
+    "PM10",
+    "TEMP",
+    "HUM"
+  ],
+  "stations": [
+    "Aotizhongxin",
+    "Changping",
+    "Dingling",
+    "Dongsi",
+    "Guanyuan",
+    "Gucheng",
+    "Huairou",
+    "Nongzhanguan",
+    "Shunyi",
+    "Tiantan",
+    "Wanliu",
+    "Wanshouxigong"
+  ],
+  "mean": {
+    "PM2.5": 80.34558449357311,
+    "PM10": 106.63796630878865,
+    "TEMP": 14.453612005614522,
+    "HUM": 54.326480646471374
+  },
+  "std": {
+    "PM2.5": 77.64859622464817,
+    "PM10": 89.6476309928228,
+    "TEMP": 10.991304967218086,
+    "HUM": 25.490351268415733
+  },
+  "target": "PM2.5 a t+1 en ug/m3, non normalisee",
+  "mask_column": "valid"
+}

@@ -1,0 +1,126 @@
+{
+  "raw_rows": 420768,
+  "duplicates_removed": 0,
+  "variables": {
+    "PM2.5": {
+      "missing_raw": 8739,
+      "imputed": 4543,
+      "still_missing": 4196
+    },
+    "PM10": {
+      "missing_raw": 6449,
+      "imputed": 3515,
+      "still_missing": 2934
+    },
+    "TEMP": {
+      "missing_raw": 398,
+      "imputed": 318,
+      "still_missing": 80
+    },
+    "DEWP": {
+      "missing_raw": 403,
+      "imputed": 323,
+      "still_missing": 80
+    }
+  },
+  "outliers_removed": {
+    "PM2.5": 0,
+    "PM10": 0,
+    "TEMP": 0,
+    "DEWP": 0,
+    "DEWP_above_TEMP": 0
+  },
+  "missing_by_station": {
+    "Aotizhongxin": {
+      "PM2.5": 587,
+      "PM10": 469,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Changping": {
+      "PM2.5": 432,
+      "PM10": 311,
+      "TEMP": 8,
+      "DEWP": 8
+    },
+    "Dingling": {
+      "PM2.5": 414,
+      "PM10": 312,
+      "TEMP": 8,
+      "DEWP": 8
+    },
+    "Dongsi": {
+      "PM2.5": 394,
+      "PM10": 280,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Guanyuan": {
+      "PM2.5": 291,
+      "PM10": 170,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Gucheng": {
+      "PM2.5": 278,
+      "PM10": 127,
+      "TEMP": 10,
+      "DEWP": 10
+    },
+    "Huairou": {
+      "PM2.5": 551,
+      "PM10": 486,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Nongzhanguan": {
+      "PM2.5": 210,
+      "PM10": 154,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Shunyi": {
+      "PM2.5": 490,
+      "PM10": 186,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Tiantan": {
+      "PM2.5": 141,
+      "PM10": 128,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Wanliu": {
+      "PM2.5": 106,
+      "PM10": 82,
+      "TEMP": 6,
+      "DEWP": 6
+    },
+    "Wanshouxigong": {
+      "PM2.5": 302,
+      "PM10": 229,
+      "TEMP": 6,
+      "DEWP": 6
+    }
+  },
+  "pm25_above_500_kept": 951,
+  "train": {
+    "hours_kept": 24491,
+    "hours_removed": 52,
+    "valid_rows": 288087,
+    "masked_rows": 5805
+  },
+  "validation": {
+    "hours_kept": 5250,
+    "hours_removed": 9,
+    "valid_rows": 61756,
+    "masked_rows": 1244
+  },
+  "test": {
+    "hours_kept": 5226,
+    "hours_removed": 33,
+    "valid_rows": 61703,
+    "masked_rows": 1009
+  }
+}
