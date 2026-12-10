@@ -1,4 +1,3 @@
-
 package com.airquality.agents;
 
 import jade.core.Agent;
@@ -12,7 +11,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
@@ -24,18 +22,17 @@ public class StationAgent extends Agent {
             Logger.getLogger(StationAgent.class.getName());
 
     private String stationName;
-    private long cycle = 0;
-
-    private final Random random = new Random();
-
+    private DatasetLoader dataset;
     private List<String> neighbors;
+
+    private long cycle = 0;
+    private long lastClosedCycle = 0;
+
+    private boolean replayFinished = false;
 
     private final Map<Long, CycleData> pendingCycles =
             new HashMap<>();
 
-    private long lastClosedCycle = 0;
-
-    // Donnees associees a un cycle
     private static final class CycleData {
 
         private final long createdAt = System.nanoTime();
@@ -52,119 +49,227 @@ public class StationAgent extends Agent {
         stationName = getLocalName();
 
         if (!AgentConfig.isKnownStation(stationName)) {
+            LOGGER.severe("Station inconnue : " + stationName);
+            doDelete();
+            return;
+        }
+
+        Object[] args = getArguments();
+
+        if (args == null
+                || args.length != 1
+                || !(args[0] instanceof DatasetLoader loader)) {
 
             LOGGER.severe(
-                    "Station inconnue : " + stationName
+                    stationName + " : dataset absent ou invalide."
             );
 
             doDelete();
             return;
         }
 
+        dataset = loader;
         neighbors = AgentConfig.getNeighbors(stationName);
 
         LOGGER.info(
                 "Station active : " + stationName
-                + " | Voisins : " + neighbors
+                        + " | Voisins : " + neighbors
+                        + " | Cycles disponibles : " + dataset.size()
         );
 
-        startMeasurementBehaviour();
+        startReplayBehaviour();
         startReceptionBehaviour();
         startCleanupBehaviour();
     }
 
     // ==========================================
-    // GENERATION ET TRANSMISSION DES MESURES
+    // RECEPTION DES SIGNAUX DE L'HORLOGE
     // ==========================================
 
-    private void startMeasurementBehaviour() {
+    private void startReplayBehaviour() {
 
-        addBehaviour(new TickerBehaviour(
-                this,
-                AgentConfig.MEASUREMENT_INTERVAL_MS
-        ) {
+        MessageTemplate template = MessageTemplate.and(
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                MessageTemplate.or(
+                        MessageTemplate.MatchOntology(
+                                ReplayClockAgent.ONTOLOGY_REPLAY_TICK
+                        ),
+                        MessageTemplate.MatchOntology(
+                                ReplayClockAgent.ONTOLOGY_REPLAY_END
+                        )
+                )
+        );
+
+        addBehaviour(new CyclicBehaviour(this) {
 
             @Override
-            protected void onTick() {
+            public void action() {
 
-                cycle++;
+                ACLMessage message = receive(template);
 
-                double[] data = generateMeasurements();
+                if (message == null) {
+                    block();
+                    return;
+                }
 
-                if (!AgentConfig.isValidMeasurement(data)) {
+                if (message.getSender() == null
+                        || !ReplayClockAgent.AGENT_NAME.equals(
+                                message.getSender().getLocalName())) {
 
                     LOGGER.warning(
-                            stationName + " : mesures invalides."
+                            stationName + " : horloge non autorisee."
                     );
 
                     return;
                 }
 
-                double pm25 = data[AgentConfig.PM25_INDEX];
+                if (ReplayClockAgent.ONTOLOGY_REPLAY_END.equals(
+                        message.getOntology())) {
 
-                if (cycle > lastClosedCycle) {
-
-                    CycleData cycleData =
-                            pendingCycles.computeIfAbsent(
-                                    cycle,
-                                    key -> new CycleData()
-                            );
-
-                    cycleData.localPm25 = pm25;
+                    processReplayEnd(message);
+                    return;
                 }
 
-                LOGGER.info(String.format(
-                        "[%s] Cycle %d | PM2.5: %.2f"
-                        + " | PM10: %.2f"
-                        + " | TEMP: %.2f"
-                        + " | HUM: %.2f",
-                        stationName,
-                        cycle,
-                        data[AgentConfig.PM25_INDEX],
-                        data[AgentConfig.PM10_INDEX],
-                        data[AgentConfig.TEMPERATURE_INDEX],
-                        data[AgentConfig.HUMIDITY_INDEX]
-                ));
-
-                sendToCoordinator(cycle, data);
-
-                sendToNeighbors(cycle, pm25);
-
-                computeCollaborativeAverage(cycle);
+                processReplayTick(message);
             }
         });
     }
 
-    // Source de donnees temporaire.
-    // A remplacer par le dataset reel.
+    private void processReplayTick(ACLMessage message) {
 
-    private double[] generateMeasurements() {
+        if (replayFinished || message.getContent() == null) {
+            return;
+        }
 
-        double pm25 = 10 + random.nextDouble() * 140;
+        String[] parts = message.getContent().split(",", -1);
 
-        double pm10 = pm25 + random.nextDouble() * 60;
+        if (parts.length != 2) {
+            LOGGER.warning("Signal temporel invalide.");
+            return;
+        }
 
-        double temperature = 5 + random.nextDouble() * 30;
+        try {
 
-        double humidity = 20 + random.nextDouble() * 70;
+            long receivedCycle = Long.parseLong(parts[0]);
 
-        double[] data = new double[AgentConfig.FEATURE_COUNT];
+            if (!dataset.hasCycle(receivedCycle)
+                    || receivedCycle <= cycle
+                    || receivedCycle <= lastClosedCycle) {
+                return;
+            }
 
-        data[AgentConfig.PM25_INDEX] = pm25;
-        data[AgentConfig.PM10_INDEX] = pm10;
-        data[AgentConfig.TEMPERATURE_INDEX] = temperature;
-        data[AgentConfig.HUMIDITY_INDEX] = humidity;
+            if (!("cycle-" + receivedCycle).equals(
+                    message.getConversationId())) {
+                return;
+            }
 
-        return data;
+            DatasetLoader.Frame frame =
+                    dataset.getFrame(receivedCycle);
+
+            if (!frame.timestamp().toString().equals(parts[1])) {
+
+                LOGGER.warning(
+                        stationName + " : timestamp incoherent."
+                );
+
+                return;
+            }
+
+            double[] data =
+                    dataset.getMeasurements(receivedCycle, stationName);
+
+            if (!AgentConfig.isValidMeasurement(data)) {
+
+                LOGGER.warning(
+                        stationName + " : mesures invalides."
+                );
+
+                return;
+            }
+
+            if (receivedCycle > cycle + 1) {
+
+                LOGGER.warning(
+                        stationName + " : cycles manquants entre "
+                                + cycle + " et " + receivedCycle
+                );
+            }
+
+            cycle = receivedCycle;
+
+            double pm25 = data[AgentConfig.PM25_INDEX];
+
+            CycleData cycleData = pendingCycles.computeIfAbsent(
+                    cycle,
+                    key -> new CycleData()
+            );
+
+            cycleData.localPm25 = pm25;
+
+            LOGGER.info(String.format(
+                    "[%s] Cycle %d | Timestamp : %s"
+                            + " | PM2.5 : %.2f"
+                            + " | PM10 : %.2f"
+                            + " | TEMP : %.2f"
+                            + " | HUM : %.2f",
+                    stationName,
+                    cycle,
+                    frame.timestamp(),
+                    data[AgentConfig.PM25_INDEX],
+                    data[AgentConfig.PM10_INDEX],
+                    data[AgentConfig.TEMPERATURE_INDEX],
+                    data[AgentConfig.HUMIDITY_INDEX]
+            ));
+
+            sendToCoordinator(cycle, data);
+            sendToNeighbors(cycle, pm25);
+            computeCollaborativeAverage(cycle);
+
+        } catch (NumberFormatException e) {
+
+            LOGGER.warning(
+                    stationName + " : numero de cycle invalide."
+            );
+        }
     }
+
+    private void processReplayEnd(ACLMessage message) {
+
+        if (!"replay-end".equals(message.getConversationId())
+                || message.getContent() == null) {
+            return;
+        }
+
+        try {
+
+            long finalCycle = Long.parseLong(message.getContent());
+
+            if (finalCycle != dataset.size()) {
+                return;
+            }
+
+            replayFinished = true;
+
+            LOGGER.info(
+                    "[" + stationName + "] Fin du rejeu"
+                            + " | Dernier cycle traite : " + cycle
+            );
+
+        } catch (NumberFormatException e) {
+            LOGGER.warning("Signal de fin invalide.");
+        }
+    }
+
+    // ==========================================
+    // TRANSMISSION AU COORDINATEUR
+    // ==========================================
 
     private void sendToCoordinator(
             long currentCycle,
             double[] data
     ) {
 
-        ACLMessage message =
-                new ACLMessage(ACLMessage.INFORM);
+        ACLMessage message = new ACLMessage(ACLMessage.INFORM);
 
         message.addReceiver(new AID(
                 AgentConfig.COORDINATOR_NAME,
@@ -175,14 +280,10 @@ public class StationAgent extends Agent {
                 AgentConfig.ONTOLOGY_STATION_MEASUREMENT
         );
 
-        message.setConversationId(
-                "cycle-" + currentCycle
-        );
+        message.setConversationId("cycle-" + currentCycle);
 
         StringBuilder content =
-                new StringBuilder(
-                        String.valueOf(currentCycle)
-                );
+                new StringBuilder(String.valueOf(currentCycle));
 
         for (double value : data) {
             content.append(",").append(value);
@@ -193,6 +294,10 @@ public class StationAgent extends Agent {
         send(message);
     }
 
+    // ==========================================
+    // COMMUNICATION ENTRE STATIONS
+    // ==========================================
+
     private void sendToNeighbors(
             long currentCycle,
             double pm25
@@ -202,8 +307,7 @@ public class StationAgent extends Agent {
             return;
         }
 
-        ACLMessage message =
-                new ACLMessage(ACLMessage.INFORM);
+        ACLMessage message = new ACLMessage(ACLMessage.INFORM);
 
         for (String neighbor : neighbors) {
 
@@ -216,29 +320,17 @@ public class StationAgent extends Agent {
                 AgentConfig.ONTOLOGY_NEIGHBOR_MEASUREMENT
         );
 
-        message.setConversationId(
-                "cycle-" + currentCycle
-        );
+        message.setConversationId("cycle-" + currentCycle);
 
-        message.setContent(
-                currentCycle + "," + pm25
-        );
+        message.setContent(currentCycle + "," + pm25);
 
         send(message);
     }
 
-    // ==========================================
-    // RECEPTION DES MESURES DES VOISINS
-    // ==========================================
-
     private void startReceptionBehaviour() {
 
         MessageTemplate template = MessageTemplate.and(
-
-                MessageTemplate.MatchPerformative(
-                        ACLMessage.INFORM
-                ),
-
+                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
                 MessageTemplate.MatchOntology(
                         AgentConfig.ONTOLOGY_NEIGHBOR_MEASUREMENT
                 )
@@ -252,7 +344,6 @@ public class StationAgent extends Agent {
                 ACLMessage message = receive(template);
 
                 if (message == null) {
-
                     block();
                     return;
                 }
@@ -262,107 +353,68 @@ public class StationAgent extends Agent {
         });
     }
 
-    private void processNeighborMessage(
-            ACLMessage message
-    ) {
+    private void processNeighborMessage(ACLMessage message) {
 
         if (message.getSender() == null
                 || message.getContent() == null) {
-
-            LOGGER.warning("Message incomplet ignore.");
             return;
         }
 
-        String sender =
-                message.getSender().getLocalName();
+        String sender = message.getSender().getLocalName();
 
         if (!AgentConfig.isNeighbor(stationName, sender)) {
 
             LOGGER.warning(
-                    stationName
-                    + " : expediteur non autorise : "
-                    + sender
+                    stationName + " : voisin non autorise : " + sender
             );
 
             return;
         }
 
-        String[] values =
-                message.getContent().split(",", -1);
+        String[] values = message.getContent().split(",", -1);
 
         if (values.length != 2) {
-
-            LOGGER.warning(
-                    "Format de message voisin invalide."
-            );
-
+            LOGGER.warning("Format de message voisin invalide.");
             return;
         }
 
         try {
 
-            long receivedCycle =
-                    Long.parseLong(values[0]);
+            long receivedCycle = Long.parseLong(values[0]);
+            double neighborPm25 = Double.parseDouble(values[1]);
 
-            double neighborPm25 =
-                    Double.parseDouble(values[1]);
-
-            if (receivedCycle <= 0
-                    || !AgentConfig.isValidPm25(neighborPm25)) {
-
-                LOGGER.warning(
-                        "Mesure voisine invalide : " + sender
-                );
-
+            if (!dataset.hasCycle(receivedCycle)
+                    || !AgentConfig.isValidPm25(neighborPm25)
+                    || neighborPm25 > 1000) {
                 return;
             }
 
             if (!("cycle-" + receivedCycle).equals(
                     message.getConversationId())) {
-
-                LOGGER.warning(
-                        "Identifiant de conversation invalide."
-                );
-
                 return;
             }
 
-            // Ignorer les cycles deja fermes.
-
-            if (receivedCycle <= lastClosedCycle) {
+            if (receivedCycle <= lastClosedCycle
+                    || receivedCycle > cycle + 1) {
                 return;
             }
 
-            // Limiter les messages trop en avance.
-
-            if (receivedCycle > cycle + 1) {
-
-                LOGGER.warning(
-                        "Cycle trop en avance : "
-                        + receivedCycle
-                );
-
+            if (replayFinished && receivedCycle > cycle) {
                 return;
             }
 
-            CycleData cycleData =
-                    pendingCycles.computeIfAbsent(
-                            receivedCycle,
-                            key -> new CycleData()
-                    );
-
-            // Ignorer les doublons.
+            CycleData cycleData = pendingCycles.computeIfAbsent(
+                    receivedCycle,
+                    key -> new CycleData()
+            );
 
             if (cycleData.neighborMeasurements.putIfAbsent(
-                    sender, neighborPm25
-            ) != null) {
-
+                    sender, neighborPm25) != null) {
                 return;
             }
 
             LOGGER.info(String.format(
-                    "[%s] Voisin : %s | Cycle : %d"
-                    + " | PM2.5 : %.2f",
+                    "[%s] Voisin : %s | Cycle : %d | PM2.5 : %.2f",
                     stationName,
                     sender,
                     receivedCycle,
@@ -383,16 +435,11 @@ public class StationAgent extends Agent {
     // CALCUL COLLABORATIF
     // ==========================================
 
-    private void computeCollaborativeAverage(
-            long currentCycle
-    ) {
+    private void computeCollaborativeAverage(long currentCycle) {
 
-        CycleData cycleData =
-                pendingCycles.get(currentCycle);
+        CycleData cycleData = pendingCycles.get(currentCycle);
 
-        if (cycleData == null
-                || cycleData.localPm25 == null) {
-
+        if (cycleData == null || cycleData.localPm25 == null) {
             return;
         }
 
@@ -410,14 +457,15 @@ public class StationAgent extends Agent {
             total += neighborPm25;
         }
 
-        double average =
-                total / (neighbors.size() + 1);
+        double average = total / (neighbors.size() + 1);
 
         LOGGER.info(String.format(
-                "[%s] Cycle %d | PM2.5 local : %.2f"
-                + " | Moyenne collaborative : %.2f",
+                "[%s] Cycle %d | Timestamp : %s"
+                        + " | PM2.5 local : %.2f"
+                        + " | Moyenne collaborative : %.2f",
                 stationName,
                 currentCycle,
+                dataset.getTimestamp(currentCycle),
                 cycleData.localPm25,
                 average
         ));
@@ -427,8 +475,7 @@ public class StationAgent extends Agent {
 
     private void closeCycle(long closedCycle) {
 
-        lastClosedCycle =
-                Math.max(lastClosedCycle, closedCycle);
+        lastClosedCycle = Math.max(lastClosedCycle, closedCycle);
 
         pendingCycles.keySet().removeIf(
                 id -> id <= lastClosedCycle
@@ -448,7 +495,6 @@ public class StationAgent extends Agent {
 
             @Override
             protected void onTick() {
-
                 cleanupExpiredCycles();
             }
         });
@@ -469,8 +515,7 @@ public class StationAgent extends Agent {
 
         while (iterator.hasNext()) {
 
-            Map.Entry<Long, CycleData> entry =
-                    iterator.next();
+            Map.Entry<Long, CycleData> entry = iterator.next();
 
             CycleData data = entry.getValue();
 
@@ -478,10 +523,10 @@ public class StationAgent extends Agent {
 
                 LOGGER.warning(
                         "[" + stationName + "] Cycle "
-                        + entry.getKey()
-                        + " expire | Voisins recus : "
-                        + data.neighborMeasurements.size()
-                        + "/" + neighbors.size()
+                                + entry.getKey()
+                                + " expire | Voisins recus : "
+                                + data.neighborMeasurements.size()
+                                + "/" + neighbors.size()
                 );
 
                 highestExpiredCycle = Math.max(
@@ -501,8 +546,6 @@ public class StationAgent extends Agent {
 
         pendingCycles.clear();
 
-        LOGGER.info(
-                "Station arretee : " + stationName
-        );
+        LOGGER.info("Station arretee : " + stationName);
     }
 }
