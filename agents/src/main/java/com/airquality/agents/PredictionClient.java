@@ -105,13 +105,14 @@ public final class PredictionClient {
             );
         }
 
-        if (!"3st".equals(response.path("config").asText())) {
+        if (!AgentConfig.CONFIG.equals(
+                response.path("config").asText())) {
 
             throw new IOException(
-                    "Configuration GNN incompatible : 3st attendue."
+                    "Configuration GNN incompatible : "
+                    + AgentConfig.CONFIG + " attendue."
             );
         }
-
         JsonNode stations = response.path("stations");
 
         if (!stations.isArray()

@@ -47,7 +47,7 @@ public class PredictionAgent extends Agent {
             LOGGER.info(
                     "[Prediction] API FastAPI disponible"
                             + " | Modele : gcn_skip"
-                            + " | Configuration : 3st"
+                            + " | Configuration : " + AgentConfig.CONFIG
             );
 
         } catch (IOException e) {
