@@ -1,0 +1,8 @@
+{
+  "cycle": 1,
+  "stations": [
+    {"name": "Aotizhongxin", "pm25": 45.0, "pm10": 65.0, "temperature": 22.0, "humidity": 55.0},
+    {"name": "Changping",    "pm25": 50.0, "pm10": 70.0, "temperature": 23.0, "humidity": 60.0},
+    {"name": "Dingling",     "pm25": 40.0, "pm10": 60.0, "temperature": 21.0, "humidity": 50.0}
+  ]
+}

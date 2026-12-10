@@ -1,0 +1,83 @@
+{
+  "config": "3st",
+  "grid": [
+    0.001,
+    0.01
+  ],
+  "seeds": [
+    0,
+    1
+  ],
+  "split_used": [
+    "train",
+    "validation"
+  ],
+  "results": {
+    "mlp@lr=0.001": {
+      "val_mae_per_seed": [
+        9.945,
+        9.876
+      ],
+      "val_mae_mean": 9.911,
+      "best_epochs": [
+        9,
+        5
+      ]
+    },
+    "mlp@lr=0.01": {
+      "val_mae_per_seed": [
+        9.684,
+        9.632
+      ],
+      "val_mae_mean": 9.658,
+      "best_epochs": [
+        6,
+        17
+      ]
+    },
+    "gcn@lr=0.001": {
+      "val_mae_per_seed": [
+        12.79,
+        12.839
+      ],
+      "val_mae_mean": 12.814,
+      "best_epochs": [
+        80,
+        80
+      ]
+    },
+    "gcn@lr=0.01": {
+      "val_mae_per_seed": [
+        13.025,
+        12.964
+      ],
+      "val_mae_mean": 12.995,
+      "best_epochs": [
+        19,
+        36
+      ]
+    },
+    "gcn_skip@lr=0.001": {
+      "val_mae_per_seed": [
+        9.597,
+        9.53
+      ],
+      "val_mae_mean": 9.563,
+      "best_epochs": [
+        42,
+        69
+      ]
+    },
+    "gcn_skip@lr=0.01": {
+      "val_mae_per_seed": [
+        9.537,
+        9.569
+      ],
+      "val_mae_mean": 9.553,
+      "best_epochs": [
+        17,
+        12
+      ]
+    }
+  }
+}
