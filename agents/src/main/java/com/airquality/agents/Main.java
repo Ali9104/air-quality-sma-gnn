@@ -74,14 +74,13 @@ public class Main {
 
         try {
 
-            // 1. Agent de prediction.
-            startAgent(
-                    container,
-                    AgentConfig.PREDICTION_NAME,
-                    PredictionAgent.class,
-                    null
-            );
-
+        	// 1. Agent de prediction.
+        	startAgent(
+        	        container,
+        	        AgentConfig.PREDICTION_NAME,
+        	        PredictionAgent.class,
+        	        new Object[]{dataset}
+        	);
             // 2. Coordinateur.
             startAgent(
                     container,

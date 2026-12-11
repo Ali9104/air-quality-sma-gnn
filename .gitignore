@@ -25,3 +25,4 @@ venv/
 # JADE
 APDescription.txt
 MTPs-*.txt
+dashboard/runtime/

@@ -11,6 +11,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from gnn.config import DATA, MODELS, RESULTS, stations_for
+from live_monitor import render_live_monitor
 
 LABELS = {
     "persistence": "Persistance",
@@ -125,8 +126,14 @@ def main():
     ]):
         column.metric(label, value)
 
-    pollution, network, forecast, metrics = st.tabs(
-        ["Pollution", "Réseau collaboratif", "Prévisions GNN", "Métriques"]
+    pollution, network, forecast, metrics, live = st.tabs(
+    [
+        "Pollution",
+        "Réseau collaboratif",
+        "Prévisions GNN",
+        "Métriques",
+        "Simulation SMA en direct",
+    ]
     )
     with pollution:
         pollutant = st.radio("Polluant", ["PM2.5", "PM10"], horizontal=True)
@@ -179,6 +186,8 @@ def main():
                 "R2": st.column_config.NumberColumn("R²", format="%.3f"),
             },
         )
+    with live:
+        render_live_monitor()
 
 
 def concentration(value):

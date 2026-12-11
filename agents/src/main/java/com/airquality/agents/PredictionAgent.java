@@ -19,6 +19,8 @@ public class PredictionAgent extends Agent {
             Logger.getLogger(PredictionAgent.class.getName());
 
     private PredictionClient predictionClient;
+    private DatasetLoader dataset;
+    private DashboardExporter dashboardExporter;
 
     private boolean apiReady = false;
 
@@ -32,7 +34,38 @@ public class PredictionAgent extends Agent {
     @Override
     protected void setup() {
 
-        predictionClient = new PredictionClient();
+    	Object[] args = getArguments();
+
+    	if (args == null
+    	        || args.length != 1
+    	        || !(args[0] instanceof DatasetLoader loader)) {
+
+    	    LOGGER.severe("Dataset absent ou invalide.");
+    	    doDelete();
+    	    return;
+    	}
+
+    	dataset = loader;
+
+    	try {
+
+    	    dashboardExporter = new DashboardExporter();
+
+    	    LOGGER.info(
+    	            "[Dashboard] Export actif : "
+    	                    + dashboardExporter.getOutputFile()
+    	    );
+
+    	} catch (IOException e) {
+
+    	    LOGGER.log(
+    	            Level.WARNING,
+    	            "[Dashboard] Export indisponible.",
+    	            e
+    	    );
+    	}
+
+    	predictionClient = new PredictionClient();
 
         LOGGER.info(
                 "Agent de prediction actif : " + getLocalName()
@@ -342,6 +375,26 @@ public class PredictionAgent extends Agent {
 
         double latencyMs =
                 (System.nanoTime() - startTime) / 1_000_000.0;
+        if (dashboardExporter != null) {
+
+            try {
+
+                dashboardExporter.export(
+                        dataset.getTimestamp(cycle),
+                        measurements,
+                        result,
+                        latencyMs
+                );
+
+            } catch (IOException | RuntimeException e) {
+
+                LOGGER.log(
+                        Level.WARNING,
+                        "[Dashboard] Echec export cycle " + cycle,
+                        e
+                );
+            }
+        }
 
         LOGGER.info(
                 "[Prediction] Cycle " + result.cycle()
