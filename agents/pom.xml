@@ -27,7 +27,7 @@
         <dependency>
             <groupId>com.tilab.jade</groupId>
             <artifactId>jade</artifactId>
-            <version>4.6.0</version>
+            <version>4.6.1</version>
         </dependency>
 
         <!-- CSV dataset parsing -->
