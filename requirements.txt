@@ -11,6 +11,13 @@ pandas>=2.0,<4
 torch==2.9.1
 torch-geometric==2.7.0
 matplotlib>=3.8,<4
+scikit-learn>=1.4,<2
+
+# --- Notebooks ---
+jupyterlab>=4,<5
+ipykernel>=6
+nbformat>=5
+nbconvert>=7
 
 # --- REST API ---
 fastapi>=0.110,<1
