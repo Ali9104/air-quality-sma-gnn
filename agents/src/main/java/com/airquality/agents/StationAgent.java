@@ -1,551 +1,556 @@
 package com.airquality.agents;
 
-import jade.core.Agent;
-import jade.core.AID;
-import jade.core.behaviours.TickerBehaviour;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
-import jade.lang.acl.MessageTemplate;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.logging.Logger;
 
-public class StationAgent extends Agent {
+/**
+ * Agent d'une station de mesure.
+ *
+ * Perceptions : sa mesure brute de l'heure (capteur), les mesures partagées par ses
+ *   voisines, la réponse du service de modèles, les propositions des voisines, le choix
+ *   de modèle du Coordinateur, et 6 h plus tard la classe réellement observée.
+ * But : donner la meilleure prévision de la classe de qualité d'air à +6 h pour sa zone,
+ *   avec une confiance honnête, et signaler les pollutions fortes.
+ * Décisions, chaque heure :
+ *   1. diagnostic du capteur (muet, hors bornes, figé, saut brutal ; écart aux voisines
+ *      en mode collaboratif) ;
+ *   2. si le capteur est défaillant : remplacer la valeur par la moyenne pondérée des
+ *      voisines (collaboratif) ou l'écarter (seul) ;
+ *   3. prévision locale (modèle individuel choisi par le Coordinateur), confiance =
+ *      probabilité de la classe prévue ;
+ *   4. si la confiance est sous le seuil ou le capteur défaillant (collaboratif) :
+ *      appel à propositions aux voisines puis vote pondéré
+ *      (confiance x proximité x réputation) ;
+ *   5. mise à jour de la réputation des voisines quand la vérité arrive (6 h après) ;
+ *   6. alerte si la classe prévue est « Fortement pollué » ou pire.
+ */
+public class StationAgent extends AgentJournalise {
 
     private static final long serialVersionUID = 1L;
+    private static final DateTimeFormatter FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private static final Logger LOGGER =
-            Logger.getLogger(StationAgent.class.getName());
+    private String station;
+    private List<String> voisins;
+    private String modele;
+    private final Map<String, Double> reputation = new HashMap<>();
+    private final Deque<Map<String, Object>> historique = new ArrayDeque<>();
 
-    private String stationName;
-    private DatasetLoader dataset;
-    private List<String> neighbors;
+    // diagnostic
+    private Double derniereBrute;
+    private int repetitions;
 
-    private long cycle = 0;
-    private long lastClosedCycle = 0;
+    // heure en cours
+    private String heure;
+    private Map<String, Object> mesure;
+    private Double pm25Brut;
+    private Double pm25Retenu;
+    private boolean defaillant;
+    private String raisonCapteur = "";
+    private boolean localPret;
+    private double[] probasLocales;
+    private double confianceLocale;
+    private Map<String, Object> classesModeles = Map.of();
+    private boolean aideEnCours;
+    private final Map<String, Map<String, Object>> propositions = new LinkedHashMap<>();
+    private final List<String> refus = new ArrayList<>();
+    private final Map<String, Map<String, Map<String, Object>>> partages = new HashMap<>();
+    private final Map<String, List<ACLMessage>> cfpEnAttente = new HashMap<>();
+    private Map<String, Object> derniereFinale = Map.of();
 
-    private boolean replayFinished = false;
-
-    private final Map<Long, CycleData> pendingCycles =
-            new HashMap<>();
-
-    private static final class CycleData {
-
-        private final long createdAt = System.nanoTime();
-
-        private Double localPm25;
-
-        private final Map<String, Double> neighborMeasurements =
-                new HashMap<>();
-    }
+    // mémoire des 6 dernières heures, pour apprendre quand la vérité arrive
+    private final Map<String, Map<String, Object>> memoire = new HashMap<>();
+    private int observations;
+    private int justesLocales;
+    private int justesFinales;
+    private String derniereDecision = "démarrage";
 
     @Override
-    protected void setup() {
-
-        stationName = getLocalName();
-
-        if (!AgentConfig.isKnownStation(stationName)) {
-            LOGGER.severe("Station inconnue : " + stationName);
-            doDelete();
-            return;
-        }
-
-        Object[] args = getArguments();
-
-        if (args == null
-                || args.length != 1
-                || !(args[0] instanceof DatasetLoader loader)) {
-
-            LOGGER.severe(
-                    stationName + " : dataset absent ou invalide."
-            );
-
-            doDelete();
-            return;
-        }
-
-        dataset = loader;
-        neighbors = AgentConfig.getNeighbors(stationName);
-
-        LOGGER.info(
-                "Station active : " + stationName
-                        + " | Voisins : " + neighbors
-                        + " | Cycles disponibles : " + dataset.size()
-        );
-
-        startReplayBehaviour();
-        startReceptionBehaviour();
-        startCleanupBehaviour();
-    }
-
-    // ==========================================
-    // RECEPTION DES SIGNAUX DE L'HORLOGE
-    // ==========================================
-
-    private void startReplayBehaviour() {
-
-        MessageTemplate template = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                MessageTemplate.or(
-                        MessageTemplate.MatchOntology(
-                                ReplayClockAgent.ONTOLOGY_REPLAY_TICK
-                        ),
-                        MessageTemplate.MatchOntology(
-                                ReplayClockAgent.ONTOLOGY_REPLAY_END
-                        )
-                )
-        );
-
+    protected void demarrer(Object[] args) {
+        station = getLocalName();
+        voisins = config.voisins(station);
+        modele = config.modeleInitial;
+        voisins.forEach(v -> reputation.put(v, Config.REPUTATION_INITIALE));
+        publierEtat();
         addBehaviour(new CyclicBehaviour(this) {
-
             @Override
             public void action() {
-
-                ACLMessage message = receive(template);
-
-                if (message == null) {
+                ACLMessage m = receive();
+                if (m == null) {
                     block();
                     return;
                 }
-
-                if (message.getSender() == null
-                        || !ReplayClockAgent.AGENT_NAME.equals(
-                                message.getSender().getLocalName())) {
-
-                    LOGGER.warning(
-                            stationName + " : horloge non autorisee."
-                    );
-
-                    return;
-                }
-
-                if (ReplayClockAgent.ONTOLOGY_REPLAY_END.equals(
-                        message.getOntology())) {
-
-                    processReplayEnd(message);
-                    return;
-                }
-
-                processReplayTick(message);
+                traiter(m);
             }
         });
     }
 
-    private void processReplayTick(ACLMessage message) {
-
-        if (replayFinished || message.getContent() == null) {
-            return;
+    private void traiter(ACLMessage m) {
+        String ont = m.getOntology();
+        int perf = m.getPerformative();
+        if (Config.MESURE_CAPTEUR.equals(ont)) {
+            nouvelleHeure(lire(m));
+        } else if (Config.MESURE_PARTAGEE.equals(ont)) {
+            Map<String, Object> c = lire(m);
+            partages.computeIfAbsent((String) c.get("heure"), k -> new HashMap<>())
+                    .put(m.getSender().getLocalName(), c);
+            if (mesure != null && c.get("heure").equals(heure)) {
+                verifierPartagesComplets();
+            }
+        } else if (Config.PREVISION_LOCALE.equals(ont)) {
+            previsionLocale(m);
+        } else if (Config.AIDE_PREVISION.equals(ont) && perf == ACLMessage.CFP) {
+            String h = (String) lire(m).get("heure");
+            cfpEnAttente.computeIfAbsent(h, k -> new ArrayList<>()).add(m);
+            if (h.equals(heure) && localPret) {
+                repondreAppels();
+            }
+        } else if (Config.AIDE_PREVISION.equals(ont)
+                && (perf == ACLMessage.PROPOSE || perf == ACLMessage.REFUSE)) {
+            reponseAide(m);
+        } else if (Config.CHOIX_MODELE.equals(ont)) {
+            Map<String, Object> c = lire(m);
+            if (!c.get("modele").equals(modele)) {
+                decider(heure, "changement-modele", c,
+                        "consigne du Coordinateur : " + c.get("raison"));
+            }
+            modele = (String) c.get("modele");
         }
+        // ACCEPT/REJECT_PROPOSAL, alerte-ville, fin-rejeu : information seulement
+    }
 
-        String[] parts = message.getContent().split(",", -1);
-
-        if (parts.length != 2) {
-            LOGGER.warning("Signal temporel invalide.");
-            return;
-        }
-
-        try {
-
-            long receivedCycle = Long.parseLong(parts[0]);
-
-            if (!dataset.hasCycle(receivedCycle)
-                    || receivedCycle <= cycle
-                    || receivedCycle <= lastClosedCycle) {
-                return;
-            }
-
-            if (!("cycle-" + receivedCycle).equals(
-                    message.getConversationId())) {
-                return;
-            }
-
-            DatasetLoader.Frame frame =
-                    dataset.getFrame(receivedCycle);
-
-            if (!frame.timestamp().toString().equals(parts[1])) {
-
-                LOGGER.warning(
-                        stationName + " : timestamp incoherent."
-                );
-
-                return;
-            }
-
-            double[] data =
-                    dataset.getMeasurements(receivedCycle, stationName);
-
-            if (!AgentConfig.isValidMeasurement(data)) {
-
-                LOGGER.warning(
-                        stationName + " : mesures invalides."
-                );
-
-                return;
-            }
-
-            if (receivedCycle > cycle + 1) {
-
-                LOGGER.warning(
-                        stationName + " : cycles manquants entre "
-                                + cycle + " et " + receivedCycle
-                );
-            }
-
-            cycle = receivedCycle;
-
-            double pm25 = data[AgentConfig.PM25_INDEX];
-
-            CycleData cycleData = pendingCycles.computeIfAbsent(
-                    cycle,
-                    key -> new CycleData()
-            );
-
-            cycleData.localPm25 = pm25;
-
-            LOGGER.info(String.format(
-                    "[%s] Cycle %d | Timestamp : %s"
-                            + " | PM2.5 : %.2f"
-                            + " | PM10 : %.2f"
-                            + " | TEMP : %.2f"
-                            + " | HUM : %.2f",
-                    stationName,
-                    cycle,
-                    frame.timestamp(),
-                    data[AgentConfig.PM25_INDEX],
-                    data[AgentConfig.PM10_INDEX],
-                    data[AgentConfig.TEMPERATURE_INDEX],
-                    data[AgentConfig.HUMIDITY_INDEX]
-            ));
-
-            sendToCoordinator(cycle, data);
-            sendToNeighbors(cycle, pm25);
-            computeCollaborativeAverage(cycle);
-
-        } catch (NumberFormatException e) {
-
-            LOGGER.warning(
-                    stationName + " : numero de cycle invalide."
-            );
+    // ------------------------------------------------------------------ 1. mesure + diagnostic
+    @SuppressWarnings("unchecked")
+    private void nouvelleHeure(Map<String, Object> contenu) {
+        heure = (String) contenu.get("heure");
+        mesure = new LinkedHashMap<>((Map<String, Object>) contenu.get("mesure"));
+        localPret = false;
+        mesureTraitee = false;
+        aideEnCours = false;
+        propositions.clear();
+        refus.clear();
+        pm25Brut = nombre(mesure.get("PM2.5"));
+        diagnostiquer();
+        if (config.collaboratif) {
+            Map<String, Object> partage = new LinkedHashMap<>();
+            partage.put("heure", heure);
+            partage.put("station", station);
+            partage.put("PM2.5", defaillant ? null : pm25Brut);
+            partage.put("fiable", !defaillant);
+            envoyer(ACLMessage.INFORM, Config.MESURE_PARTAGEE, "partage-" + heure, partage,
+                    voisins.toArray(new String[0]));
+            verifierPartagesComplets();
+        } else {
+            mesureRetenue();
         }
     }
 
-    private void processReplayEnd(ACLMessage message) {
-
-        if (!"replay-end".equals(message.getConversationId())
-                || message.getContent() == null) {
+    private void diagnostiquer() {
+        defaillant = false;
+        raisonCapteur = "";
+        if (pm25Brut == null) {
+            signaler("aucune valeur reçue (capteur muet)");
+            derniereBrute = null;
+            repetitions = 0;
             return;
         }
+        if (pm25Brut < 0 || pm25Brut > Config.PM25_MAX) {
+            signaler(String.format("valeur hors bornes physiques (%.0f µg/m³)", pm25Brut));
+        }
+        repetitions = pm25Brut.equals(derniereBrute) ? repetitions + 1 : 1;
+        if (!defaillant && repetitions >= Config.BLOCAGE_HEURES && pm25Brut > config.plancherPm25) {
+            signaler(String.format("valeur figée à %.0f depuis %d h", pm25Brut, repetitions));
+        }
+        if (!defaillant && derniereBrute != null
+                && Math.abs(pm25Brut - derniereBrute) > Config.SAUT_MAX) {
+            signaler(String.format("saut brutal de %.0f µg/m³ en 1 h",
+                    Math.abs(pm25Brut - derniereBrute)));
+        }
+        derniereBrute = pm25Brut;
+    }
 
-        try {
+    private void signaler(String raison) {
+        defaillant = true;
+        raisonCapteur = raison;
+    }
 
-            long finalCycle = Long.parseLong(message.getContent());
-
-            if (finalCycle != dataset.size()) {
-                return;
-            }
-
-            replayFinished = true;
-
-            LOGGER.info(
-                    "[" + stationName + "] Fin du rejeu"
-                            + " | Dernier cycle traite : " + cycle
-            );
-
-        } catch (NumberFormatException e) {
-            LOGGER.warning("Signal de fin invalide.");
+    private void verifierPartagesComplets() {
+        Map<String, Map<String, Object>> recus = partages.getOrDefault(heure, Map.of());
+        if (recus.keySet().containsAll(voisins) && !mesureTraitee) {
+            mesureRetenue();
         }
     }
 
-    // ==========================================
-    // TRANSMISSION AU COORDINATEUR
-    // ==========================================
+    private boolean mesureTraitee;
 
-    private void sendToCoordinator(
-            long currentCycle,
-            double[] data
-    ) {
-
-        ACLMessage message = new ACLMessage(ACLMessage.INFORM);
-
-        message.addReceiver(new AID(
-                AgentConfig.COORDINATOR_NAME,
-                AID.ISLOCALNAME
-        ));
-
-        message.setOntology(
-                AgentConfig.ONTOLOGY_STATION_MEASUREMENT
-        );
-
-        message.setConversationId("cycle-" + currentCycle);
-
-        StringBuilder content =
-                new StringBuilder(String.valueOf(currentCycle));
-
-        for (double value : data) {
-            content.append(",").append(value);
-        }
-
-        message.setContent(content.toString());
-
-        send(message);
-    }
-
-    // ==========================================
-    // COMMUNICATION ENTRE STATIONS
-    // ==========================================
-
-    private void sendToNeighbors(
-            long currentCycle,
-            double pm25
-    ) {
-
-        if (neighbors.isEmpty()) {
-            return;
-        }
-
-        ACLMessage message = new ACLMessage(ACLMessage.INFORM);
-
-        for (String neighbor : neighbors) {
-
-            message.addReceiver(
-                    new AID(neighbor, AID.ISLOCALNAME)
-            );
-        }
-
-        message.setOntology(
-                AgentConfig.ONTOLOGY_NEIGHBOR_MEASUREMENT
-        );
-
-        message.setConversationId("cycle-" + currentCycle);
-
-        message.setContent(currentCycle + "," + pm25);
-
-        send(message);
-    }
-
-    private void startReceptionBehaviour() {
-
-        MessageTemplate template = MessageTemplate.and(
-                MessageTemplate.MatchPerformative(ACLMessage.INFORM),
-                MessageTemplate.MatchOntology(
-                        AgentConfig.ONTOLOGY_NEIGHBOR_MEASUREMENT
-                )
-        );
-
-        addBehaviour(new CyclicBehaviour(this) {
-
-            @Override
-            public void action() {
-
-                ACLMessage message = receive(template);
-
-                if (message == null) {
-                    block();
-                    return;
+    /** 2. Valeur retenue : la mesure, ou un remplacement si le capteur est défaillant. */
+    private void mesureRetenue() {
+        mesureTraitee = true;
+        Map<String, Map<String, Object>> recus = partages.getOrDefault(heure, Map.of());
+        if (config.collaboratif && !defaillant && pm25Brut != null) {
+            List<Double> v = new ArrayList<>();
+            recus.values().forEach(c -> {
+                Double x = nombre(c.get("PM2.5"));
+                if (x != null) {
+                    v.add(x);
                 }
-
-                processNeighborMessage(message);
+            });
+            if (v.size() >= 2) {
+                double med = mediane(v);
+                if (pm25Brut > Config.ECART_FACTEUR * med + Config.ECART_MARGE) {
+                    signaler(String.format("écart aux voisines : %.0f contre une médiane de %.0f",
+                            pm25Brut, med));
+                }
             }
-        });
-    }
-
-    private void processNeighborMessage(ACLMessage message) {
-
-        if (message.getSender() == null
-                || message.getContent() == null) {
+        }
+        pm25Retenu = defaillant ? null : pm25Brut;
+        if (defaillant) {
+            if (config.collaboratif) {
+                double somme = 0;
+                double poids = 0;
+                List<String> sources = new ArrayList<>();
+                for (Map.Entry<String, Map<String, Object>> e : recus.entrySet()) {
+                    Double x = nombre(e.getValue().get("PM2.5"));
+                    if (x != null) {
+                        double w = config.poidsLien(station, e.getKey());
+                        somme += w * x;
+                        poids += w;
+                        sources.add(e.getKey());
+                    }
+                }
+                if (poids > 0) {
+                    pm25Retenu = somme / poids;
+                    decider(heure, "remplacement-valeur",
+                            Map.of("brut", String.valueOf(pm25Brut), "remplace_par",
+                                    Math.round(pm25Retenu), "voisines", sources),
+                            "capteur défaillant (" + raisonCapteur
+                                    + ") : moyenne des voisines pondérée par la proximité");
+                } else {
+                    decider(heure, "valeur-ecartee", Map.of("brut", String.valueOf(pm25Brut)),
+                            raisonCapteur + " ; aucune voisine fiable pour la remplacer");
+                }
+            } else {
+                decider(heure, "valeur-ecartee", Map.of("brut", String.valueOf(pm25Brut)),
+                        "capteur défaillant (" + raisonCapteur + ") : valeur ignorée, "
+                                + "le service comblera le trou avec mon propre historique");
+            }
+        }
+        mesure.put("PM2.5", pm25Retenu);
+        historique.addLast(mesure);
+        while (historique.size() > Config.HISTORIQUE_H) {
+            historique.removeFirst();
+        }
+        partages.remove(heure);
+        apprendre();
+        if (historique.size() < 24) {                   // pas encore 24 h de mémoire
+            pm25Retenu = null;
+            envoyer(ACLMessage.INFORM, Config.PREVISION_FINALE, "finale-" + heure,
+                    Map.of("heure", heure, "station", station, "statut", "historique insuffisant"),
+                    Config.COORDINATEUR);
             return;
         }
+        Map<String, Object> demande = new LinkedHashMap<>();
+        demande.put("heure", heure);
+        demande.put("station", station);
+        demande.put("historique", new ArrayList<>(historique));
+        envoyer(ACLMessage.REQUEST, Config.PREVISION_LOCALE, "locale-" + heure + "-" + station,
+                demande, Config.SERVICE);
+    }
 
-        String sender = message.getSender().getLocalName();
+    // ------------------------------------------------------------------ 5. apprentissage
+    /** La mesure de maintenant est la vérité de la prévision faite il y a 6 h. */
+    @SuppressWarnings("unchecked")
+    private void apprendre() {
+        String passe = decaler(heure, -6);
+        Map<String, Object> memo = memoire.remove(passe);
+        memoire.keySet().removeIf(h -> h.compareTo(decaler(heure, -12)) < 0);
+        if (memo == null || defaillant || pm25Brut == null) {
+            return;                                    // vérité inconnue ou douteuse
+        }
+        int observee = config.classe(pm25Brut);
+        observations++;
+        if (((Number) memo.get("classe_locale")).intValue() == observee) {
+            justesLocales++;
+        }
+        if (((Number) memo.get("classe_finale")).intValue() == observee) {
+            justesFinales++;
+        }
+        Map<String, Object> obs = new LinkedHashMap<>();
+        obs.put("heure_prevue", passe);
+        obs.put("classe_observee", observee);
+        obs.put("classes_modeles", memo.get("classes_modeles"));
+        memo.put("observation", obs);
+        derniereObservation = obs;
+        Map<String, Integer> props = (Map<String, Integer>) memo.get("propositions");
+        if (props != null && !props.isEmpty()) {
+            Map<String, Object> maj = new LinkedHashMap<>();
+            for (Map.Entry<String, Integer> e : props.entrySet()) {
+                double avant = reputation.get(e.getKey());
+                double juste = e.getValue() == observee ? 1.0 : 0.0;
+                double apres = avant + Config.REPUTATION_TAUX * (juste - avant);
+                reputation.put(e.getKey(), apres);
+                maj.put(e.getKey(), Math.round(apres * 1000) / 1000.0);
+            }
+            decider(heure, "reputation", maj, String.format(
+                    "vérité de %s : classe %s ; réputation +10 %% vers 1 si la voisine avait "
+                            + "proposé la bonne classe, vers 0 sinon",
+                    passe, config.classes.get(observee)));
+        }
+    }
 
-        if (!AgentConfig.isNeighbor(stationName, sender)) {
+    private Map<String, Object> derniereObservation;
 
-            LOGGER.warning(
-                    stationName + " : voisin non autorise : " + sender
-            );
+    // ------------------------------------------------------------------ 3. prévision locale
+    @SuppressWarnings("unchecked")
+    private void previsionLocale(ACLMessage m) {
+        if (m.getPerformative() == ACLMessage.FAILURE) {
+            double[] p = new double[config.classes.size()];
+            p[config.classe(dernierPm25Connu())] = 1.0;
+            probasLocales = p;
+            confianceLocale = 0.0;
+            classesModeles = Map.of();
+            decider(heure, "repli-persistance", Map.of(),
+                    "service de modèles indisponible : classe actuelle, confiance nulle");
+        } else {
+            Map<String, Object> c = lire(m);
+            Map<String, List<Number>> probas = (Map<String, List<Number>>) c.get("probas");
+            List<Number> p = probas.getOrDefault(modele, probas.get(config.modeleInitial));
+            probasLocales = p.stream().mapToDouble(Number::doubleValue).toArray();
+            confianceLocale = max(probasLocales);
+            classesModeles = (Map<String, Object>) c.get("classes");
+        }
+        localPret = true;
+        repondreAppels();
+        boolean demander = config.collaboratif && !voisins.isEmpty()
+                && (confianceLocale < config.seuilConfiance || defaillant);
+        if (demander) {
+            aideEnCours = true;
+            String raison = defaillant
+                    ? "capteur défaillant (" + raisonCapteur + ")"
+                    : String.format("confiance %.2f < seuil %.2f", confianceLocale,
+                            config.seuilConfiance);
+            decider(heure, "demande-aide", Map.of("voisines", voisins,
+                    "classe_locale", config.classes.get(argmax(probasLocales))), raison);
+            envoyer(ACLMessage.CFP, Config.AIDE_PREVISION, "aide-" + heure + "-" + station,
+                    Map.of("heure", heure, "station", station), voisins.toArray(new String[0]));
+        } else {
+            conclure(probasLocales, List.of());
+        }
+    }
 
+    private double dernierPm25Connu() {
+        List<Map<String, Object>> h = new ArrayList<>(historique);
+        Collections.reverse(h);
+        for (Map<String, Object> l : h) {
+            Double x = nombre(l.get("PM2.5"));
+            if (x != null) {
+                return x;
+            }
+        }
+        return 0;
+    }
+
+    /** Réponse aux appels à propositions des voisines (avec ma prévision LOCALE). */
+    private void repondreAppels() {
+        List<ACLMessage> appels = cfpEnAttente.remove(heure);
+        cfpEnAttente.keySet().removeIf(h -> h.compareTo(heure) < 0);
+        if (appels == null) {
             return;
         }
+        for (ACLMessage a : appels) {
+            if (defaillant) {
+                repondre(a, ACLMessage.REFUSE, Map.of("heure", heure,
+                        "raison", "mon capteur est défaillant (" + raisonCapteur + ")"));
+            } else {
+                Map<String, Object> prop = new LinkedHashMap<>();
+                prop.put("heure", heure);
+                prop.put("station", station);
+                prop.put("classe", argmax(probasLocales));
+                prop.put("confiance", arrondi(confianceLocale));
+                prop.put("probas", arrondis(probasLocales));
+                repondre(a, ACLMessage.PROPOSE, prop);
+            }
+        }
+    }
 
-        String[] values = message.getContent().split(",", -1);
-
-        if (values.length != 2) {
-            LOGGER.warning("Format de message voisin invalide.");
+    // ------------------------------------------------------------------ 4. vote pondéré
+    private void reponseAide(ACLMessage m) {
+        Map<String, Object> c = lire(m);
+        if (!aideEnCours || !heure.equals(c.get("heure"))) {
             return;
         }
-
-        try {
-
-            long receivedCycle = Long.parseLong(values[0]);
-            double neighborPm25 = Double.parseDouble(values[1]);
-
-            if (!dataset.hasCycle(receivedCycle)
-                    || !AgentConfig.isValidPm25(neighborPm25)
-                    || neighborPm25 > 1000) {
-                return;
-            }
-
-            if (!("cycle-" + receivedCycle).equals(
-                    message.getConversationId())) {
-                return;
-            }
-
-            if (receivedCycle <= lastClosedCycle
-                    || receivedCycle > cycle + 1) {
-                return;
-            }
-
-            if (replayFinished && receivedCycle > cycle) {
-                return;
-            }
-
-            CycleData cycleData = pendingCycles.computeIfAbsent(
-                    receivedCycle,
-                    key -> new CycleData()
-            );
-
-            if (cycleData.neighborMeasurements.putIfAbsent(
-                    sender, neighborPm25) != null) {
-                return;
-            }
-
-            LOGGER.info(String.format(
-                    "[%s] Voisin : %s | Cycle : %d | PM2.5 : %.2f",
-                    stationName,
-                    sender,
-                    receivedCycle,
-                    neighborPm25
-            ));
-
-            computeCollaborativeAverage(receivedCycle);
-
-        } catch (NumberFormatException e) {
-
-            LOGGER.warning(
-                    "Message numerique invalide : " + sender
-            );
+        String v = m.getSender().getLocalName();
+        if (m.getPerformative() == ACLMessage.PROPOSE) {
+            propositions.put(v, c);
+        } else {
+            refus.add(v);
         }
-    }
-
-    // ==========================================
-    // CALCUL COLLABORATIF
-    // ==========================================
-
-    private void computeCollaborativeAverage(long currentCycle) {
-
-        CycleData cycleData = pendingCycles.get(currentCycle);
-
-        if (cycleData == null || cycleData.localPm25 == null) {
+        if (propositions.size() + refus.size() < voisins.size()) {
             return;
         }
-
-        double total = cycleData.localPm25;
-
-        for (String neighbor : neighbors) {
-
-            Double neighborPm25 =
-                    cycleData.neighborMeasurements.get(neighbor);
-
-            if (neighborPm25 == null) {
-                return;
-            }
-
-            total += neighborPm25;
+        aideEnCours = false;
+        double wSoi = confianceLocale * (defaillant ? 0.5 : 1.0);
+        double[] p = new double[probasLocales.length];
+        double total = wSoi;
+        for (int k = 0; k < p.length; k++) {
+            p[k] = wSoi * probasLocales[k];
         }
-
-        double average = total / (neighbors.size() + 1);
-
-        LOGGER.info(String.format(
-                "[%s] Cycle %d | Timestamp : %s"
-                        + " | PM2.5 local : %.2f"
-                        + " | Moyenne collaborative : %.2f",
-                stationName,
-                currentCycle,
-                dataset.getTimestamp(currentCycle),
-                cycleData.localPm25,
-                average
-        ));
-
-        closeCycle(currentCycle);
-    }
-
-    private void closeCycle(long closedCycle) {
-
-        lastClosedCycle = Math.max(lastClosedCycle, closedCycle);
-
-        pendingCycles.keySet().removeIf(
-                id -> id <= lastClosedCycle
-        );
-    }
-
-    // ==========================================
-    // NETTOYAGE DES CYCLES INCOMPLETS
-    // ==========================================
-
-    private void startCleanupBehaviour() {
-
-        addBehaviour(new TickerBehaviour(
-                this,
-                AgentConfig.CLEANUP_INTERVAL_MS
-        ) {
-
-            @Override
-            protected void onTick() {
-                cleanupExpiredCycles();
+        List<Map<String, Object>> votants = new ArrayList<>();
+        votants.add(Map.of("station", station, "poids", arrondi(wSoi)));
+        for (Map.Entry<String, Map<String, Object>> e : propositions.entrySet()) {
+            String j = e.getKey();
+            double conf = ((Number) e.getValue().get("confiance")).doubleValue();
+            double w = conf * config.proximite(station, j) * reputation.get(j);
+            @SuppressWarnings("unchecked")
+            List<Number> pj = (List<Number>) e.getValue().get("probas");
+            for (int k = 0; k < p.length; k++) {
+                p[k] += w * pj.get(k).doubleValue();
             }
-        });
+            total += w;
+            votants.add(Map.of("station", j, "poids", arrondi(w)));
+            ACLMessage acc = nouveau(ACLMessage.ACCEPT_PROPOSAL, Config.AIDE_PREVISION,
+                    "aide-" + heure + "-" + station,
+                    Map.of("heure", heure, "poids", arrondi(w)), j);
+            envoyer(acc);
+        }
+        if (total > 0) {
+            for (int k = 0; k < p.length; k++) {
+                p[k] /= total;
+            }
+        } else {
+            p = probasLocales;
+        }
+        int avant = argmax(probasLocales);
+        int apres = argmax(p);
+        decider(heure, "vote-pondere", Map.of("votants", votants, "refus", refus,
+                        "classe_locale", config.classes.get(avant),
+                        "classe_finale", config.classes.get(apres)),
+                avant == apres ? "le vote confirme ma prévision locale"
+                        : "le vote change ma prévision : " + config.classes.get(avant) + " -> "
+                        + config.classes.get(apres));
+        conclure(p, votants);
     }
 
-    private void cleanupExpiredCycles() {
+    // ------------------------------------------------------------------ 6. prévision finale
+    private void conclure(double[] p, List<Map<String, Object>> votants) {
+        int classe = argmax(p);
+        double confiance = max(p);
+        boolean alerte = classe >= Config.CLASSE_ALERTE;
+        if (alerte) {
+            decider(heure, "alerte", Map.of("classe", config.classes.get(classe)),
+                    String.format("classe prévue à +6 h : %s (confiance %.2f)",
+                            config.classes.get(classe), confiance));
+        }
+        Map<String, Integer> props = new LinkedHashMap<>();
+        propositions.forEach((j, c) -> props.put(j, ((Number) c.get("classe")).intValue()));
+        Map<String, Object> memo = new HashMap<>();
+        memo.put("classe_locale", argmax(probasLocales));
+        memo.put("classe_finale", classe);
+        memo.put("classes_modeles", classesModeles);
+        memo.put("propositions", props);
+        memoire.put(heure, memo);
 
-        long now = System.nanoTime();
+        Map<String, Object> f = new LinkedHashMap<>();
+        f.put("heure", heure);
+        f.put("station", station);
+        f.put("mode", config.collaboratif ? "collaboratif" : "seul");
+        f.put("modele", modele);
+        f.put("classe", classe);
+        f.put("confiance", arrondi(confiance));
+        f.put("probas", arrondis(p));
+        f.put("classe_locale", argmax(probasLocales));
+        f.put("confiance_locale", arrondi(confianceLocale));
+        f.put("aide", !votants.isEmpty());
+        f.put("votants", votants);
+        f.put("capteur", defaillant ? "defaillant" : "ok");
+        f.put("raison_capteur", raisonCapteur);
+        f.put("pm25_brut", pm25Brut);
+        f.put("pm25_retenu", pm25Retenu == null ? null : arrondi(pm25Retenu));
+        f.put("alerte", alerte);
+        journal.prevision(f);
 
-        long timeout = TimeUnit.MILLISECONDS.toNanos(
-                AgentConfig.CYCLE_TIMEOUT_MS
-        );
+        Map<String, Object> msg = new LinkedHashMap<>(f);
+        msg.remove("probas");
+        msg.put("observation", derniereObservation);
+        derniereObservation = null;
+        envoyer(ACLMessage.INFORM, Config.PREVISION_FINALE, "finale-" + heure, msg,
+                Config.COORDINATEUR);
+        derniereFinale = f;
+        derniereDecision = !votants.isEmpty() ? "vote pondéré avec " + (votants.size() - 1)
+                + " voisine(s)" : "prévision locale conservée";
+        pm25Retenu = null;
+        publierEtat();
+    }
 
-        long highestExpiredCycle = lastClosedCycle;
+    private void publierEtat() {
+        Map<String, Object> e = new LinkedHashMap<>();
+        e.put("type", "station");
+        e.put("heure", heure);
+        e.put("modele", modele);
+        e.put("capteur", defaillant ? "defaillant" : "ok");
+        e.put("raison_capteur", raisonCapteur);
+        e.put("pm25_brut", pm25Brut);
+        e.put("derniere_prevision", derniereFinale);
+        e.put("derniere_decision", derniereDecision);
+        Map<String, Object> rep = new LinkedHashMap<>();
+        reputation.forEach((k, v) -> rep.put(k, arrondi(v)));
+        e.put("reputation_voisines", rep);
+        e.put("observations", observations);
+        e.put("taux_juste_local", observations == 0 ? null : arrondi(justesLocales / (double) observations));
+        e.put("taux_juste_final", observations == 0 ? null : arrondi(justesFinales / (double) observations));
+        journal.etat(station, e);
+    }
 
-        Iterator<Map.Entry<Long, CycleData>> iterator =
-                pendingCycles.entrySet().iterator();
+    // ------------------------------------------------------------------ outils
+    private static Double nombre(Object o) {
+        return o == null ? null : ((Number) o).doubleValue();
+    }
 
-        while (iterator.hasNext()) {
+    private static double mediane(List<Double> v) {
+        List<Double> s = new ArrayList<>(v);
+        Collections.sort(s);
+        int n = s.size();
+        return n % 2 == 1 ? s.get(n / 2) : (s.get(n / 2 - 1) + s.get(n / 2)) / 2;
+    }
 
-            Map.Entry<Long, CycleData> entry = iterator.next();
-
-            CycleData data = entry.getValue();
-
-            if (now - data.createdAt >= timeout) {
-
-                LOGGER.warning(
-                        "[" + stationName + "] Cycle "
-                                + entry.getKey()
-                                + " expire | Voisins recus : "
-                                + data.neighborMeasurements.size()
-                                + "/" + neighbors.size()
-                );
-
-                highestExpiredCycle = Math.max(
-                        highestExpiredCycle,
-                        entry.getKey()
-                );
-
-                iterator.remove();
+    private static int argmax(double[] p) {
+        int k = 0;
+        for (int i = 1; i < p.length; i++) {
+            if (p[i] > p[k]) {
+                k = i;
             }
         }
-
-        closeCycle(highestExpiredCycle);
+        return k;
     }
 
-    @Override
-    protected void takeDown() {
+    private static double max(double[] p) {
+        return p[argmax(p)];
+    }
 
-        pendingCycles.clear();
+    private static double arrondi(double x) {
+        return Math.round(x * 1000) / 1000.0;
+    }
 
-        LOGGER.info("Station arretee : " + stationName);
+    private static List<Double> arrondis(double[] p) {
+        List<Double> l = new ArrayList<>();
+        for (double x : p) {
+            l.add(arrondi(x));
+        }
+        return l;
+    }
+
+    private static String decaler(String heure, int h) {
+        return LocalDateTime.parse(heure, FORMAT).plusHours(h).format(FORMAT);
     }
 }

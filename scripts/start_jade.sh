@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/start_jade.sh [3st|12st]   (default 12st)
+# Lance les agents JADE (le service de modèles doit tourner : scripts/start_api.sh).
+# Exemple : scripts/start_jade.sh --mode seul --vitesse-ms 200
 cd "$(dirname "$0")/.." || exit 1
-CFG="${1:-12st}"
-PY=python3; [ -x .venv/bin/python ] && PY=.venv/bin/python
-"$PY" scripts/check_api.py "$CFG" || exit 1
-echo "Starting JADE with configuration $CFG"
-exec mvn -f agents/pom.xml "-Dairquality.config=$CFG" exec:java
+exec mvn -q -f agents/pom.xml compile exec:java "-Dexec.args=$*"

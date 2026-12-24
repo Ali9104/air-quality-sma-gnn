@@ -10,7 +10,7 @@ if not (3, 11) <= (v.major, v.minor) <= (3, 13):
     print("[WARN] Python 3.11-3.13 is recommended (3.14 may lack wheels).")
 
 for name in ("numpy", "pandas", "matplotlib", "torch", "torch_geometric",
-             "fastapi", "uvicorn", "pydantic", "httpx", "streamlit",
+             "sklearn", "fastapi", "uvicorn", "pydantic", "httpx", "streamlit",
              "plotly", "pytest"):
     try:
         module = importlib.import_module(name)

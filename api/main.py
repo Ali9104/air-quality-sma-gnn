@@ -1,137 +1,160 @@
-"""API FastAPI de prediction du PM2.5 a l'heure suivante.
+"""Service de modèles (FastAPI) : un OUTIL appelé par les agents, sans aucune décision.
 
-Lancement (depuis la racine du depot) :
-    uvicorn api.main:app --host 0.0.0.0 --port 8000
+Lancement (depuis la racine du dépôt) :
+    uvicorn api.main:app --port 8000
+Documentation interactive : http://localhost:8000/docs
 
-Variables d'environnement :
-    AIRQ_CONFIG   jeu de modeles charge : "3st" (defaut, stations JADE) ou "12st"
-    AIRQ_MODEL    modele utilise par defaut : "gcn_skip" (defaut), "gcn" ou "mlp"
-
-Le contrat JSON est decrit dans api/README.md.
+Le service est sans état : chaque requête apporte l'historique brut nécessaire. Les
+décisions (fiabilité du capteur, demande d'aide, vote, choix du modèle) sont prises par
+les agents JADE, pas ici.
 """
-import os
+import json
 from contextlib import asynccontextmanager
-from typing import List, Optional
+from typing import Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator
+import numpy as np
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
-from gnn.inference import Predictor
+from modeles.donnees import SAUVEGARDES, pm25_courant, pp
+from modeles.en_ligne import fenetre_depuis_brut
+from modeles.prediction import DESCRIPTIONS, charger, modeles_disponibles, nom_defaut
 
-CONFIG = os.environ.get("AIRQ_CONFIG", "3st")
-DEFAULT_MODEL = os.environ.get("AIRQ_MODEL", "gcn_skip")
-
-
-class StationInput(BaseModel):
-    """Mesures de l'heure courante pour une station (unites physiques, non normalisees)."""
-    name: str = Field(description="Nom de la station, ex. Aotizhongxin")
-    pm25: float = Field(ge=0, le=1000, allow_inf_nan=False, description="PM2.5 (ug/m3)")
-    pm10: float = Field(ge=0, le=1000, allow_inf_nan=False, description="PM10 (ug/m3)")
-    temperature: float = Field(ge=-60, le=60, allow_inf_nan=False, description="Temperature (degC)")
-    humidity: float = Field(ge=0, le=100, allow_inf_nan=False, description="Humidite relative (%)")
+# Modèles utilisables par UNE station seule (n'ont besoin que de ses propres mesures)
+INDIVIDUELS = ["persistance", "gradient_boosting", "lstm", "federe"]
+ETAT = {}
 
 
-class PredictRequest(BaseModel):
-    cycle: Optional[int] = Field(default=None, description="Numero de cycle JADE, renvoye tel quel")
-    model: Optional[str] = Field(default=None, description="mlp, gcn ou gcn_skip (defaut : serveur)")
-    stations: List[StationInput]
-
-    @field_validator("stations")
-    @classmethod
-    def no_duplicates(cls, stations):
-        names = [s.name for s in stations]
-        if len(set(names)) != len(names):
-            raise ValueError("Noms de stations dupliques")
-        return stations
-
-
-class StationPrediction(BaseModel):
-    station: str
-    pm25_next_hour: float = Field(description="PM2.5 prevu a t+1 (ug/m3)")
-
-
-class PredictResponse(BaseModel):
-    cycle: Optional[int]
-    model: str
-    horizon_hours: int = 1
-    unit: str = "ug/m3"
-    predictions: List[StationPrediction]
-
-
-class HealthResponse(BaseModel):
-    status: str
-    model_loaded: bool
-    config: str
-    default_model: Optional[str]
-    available_models: List[str]
-    stations: List[str]
-    features: List[str]
-
-
-state = {"predictor": None, "error": None}
+def _meta():
+    return json.loads((pp.OUT / "meta.json").read_text(encoding="utf-8"))
 
 
 @asynccontextmanager
 async def lifespan(app):
-    try:
-        state["predictor"] = Predictor(CONFIG)
-    except Exception as exc:  # l'API demarre quand meme : /health indique le probleme
-        state["error"] = str(exc)
+    ETAT["meta"] = _meta()
+    ETAT["modeles"] = {n: charger(n, ETAT["meta"]) for n in modeles_disponibles()}
     yield
+    ETAT.clear()
 
 
-app = FastAPI(title="Air Quality SMA + GNN - API de prediction", version="1.0.0",
-              lifespan=lifespan)
+app = FastAPI(title="Service de modèles — qualité de l'air", lifespan=lifespan)
 
 
-@app.exception_handler(RequestValidationError)
-async def validation_error(request: Request, exc: RequestValidationError):
-    """422 sans renvoyer la valeur recue : un NaN/Infinity n'est pas serialisable en JSON."""
-    errors = [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
-    return JSONResponse(status_code=422, content={"detail": errors})
+class Mesure(BaseModel):
+    timestamp: str
+    station: Optional[str] = None      # obligatoire seulement pour /prevoir_central
+    PM2_5: Optional[float] = Field(None, alias="PM2.5")
+    PM10: Optional[float] = None
+    SO2: Optional[float] = None
+    NO2: Optional[float] = None
+    CO: Optional[float] = None
+    O3: Optional[float] = None
+    TEMP: Optional[float] = None
+    PRES: Optional[float] = None
+    DEWP: Optional[float] = None
+    RAIN: Optional[float] = None
+    WSPM: Optional[float] = None
+    wd: Optional[str] = None
+
+    def ligne(self):
+        return self.model_dump(by_alias=True)
 
 
-def default_kind(predictor):
-    return DEFAULT_MODEL if DEFAULT_MODEL in predictor.models else predictor.kinds[0]
+class RequeteStation(BaseModel):
+    station: str
+    historique: List[Mesure] = Field(..., description="Mesures brutes horaires (>= 24 h)")
+    modeles: Optional[List[str]] = Field(None, description="Défaut : tous les individuels")
 
 
-@app.get("/health", response_model=HealthResponse)
-def health():
-    predictor = state["predictor"]
-    if predictor is None:
-        return HealthResponse(status="degraded", model_loaded=False, config=CONFIG,
-                              default_model=None, available_models=[], stations=[], features=[])
-    return HealthResponse(status="ok", model_loaded=True, config=predictor.config,
-                          default_model=default_kind(predictor),
-                          available_models=predictor.kinds, stations=predictor.stations,
-                          features=["pm25", "pm10", "temperature", "humidity"])
+class RequeteCentrale(BaseModel):
+    historique: List[Mesure] = Field(..., description="Mesures brutes de toutes les stations")
+    modele: Optional[str] = None
 
 
-@app.post("/predict", response_model=PredictResponse)
-def predict(request: PredictRequest):
-    predictor = state["predictor"]
-    if predictor is None:
-        raise HTTPException(503, detail=f"Modele non charge : {state['error']}")
+def _probas(nom, fenetre):
+    if nom not in ETAT["modeles"]:
+        raise HTTPException(404, f"Modèle inconnu : {nom}")
+    return ETAT["modeles"][nom].probas(fenetre)
 
-    kind = request.model or default_kind(predictor)
-    if kind not in predictor.models:
-        raise HTTPException(422, detail=f"Modele inconnu {kind!r}. Disponibles : {predictor.kinds}")
 
-    received = {s.name: s for s in request.stations}
-    missing = [n for n in predictor.stations if n not in received]
-    unknown = [n for n in received if n not in predictor.stations]
-    if missing or unknown:
-        raise HTTPException(422, detail={
-            "message": "Les stations doivent etre exactement : " + ", ".join(predictor.stations),
-            "missing": missing, "unknown": unknown})
+@app.get("/sante")
+def sante():
+    return {"statut": "ok", "modeles": list(ETAT.get("modeles", {})), "defaut": nom_defaut(),
+            "individuels": INDIVIDUELS, "horizon_h": pp.HORIZON, "classes": pp.CLASSES}
 
-    # Ordre canonique impose par le modele, quel que soit l'ordre recu.
-    values = [[received[n].pm25, received[n].pm10, received[n].temperature, received[n].humidity]
-              for n in predictor.stations]
-    result = predictor.predict(kind, values)
-    return PredictResponse(
-        cycle=request.cycle, model=kind,
-        predictions=[StationPrediction(station=n, pm25_next_hour=round(float(v), 2))
-                     for n, v in zip(predictor.stations, result)])
+
+@app.get("/modeles")
+def modeles():
+    defaut = json.loads((SAUVEGARDES / "defaut.json").read_text(encoding="utf-8")) \
+        if (SAUVEGARDES / "defaut.json").exists() else {}
+    return {"defaut": defaut, "individuels": INDIVIDUELS,
+            "modeles": {n: {"description": DESCRIPTIONS.get(n, n),
+                            "individuel": n in INDIVIDUELS} for n in ETAT["modeles"]}}
+
+
+class RequeteLot(BaseModel):
+    requetes: List[RequeteStation]
+
+
+def _prevoir_lot(requetes):
+    """Requêtes de plusieurs stations traitées en un calcul, SANS mélanger leurs données :
+    chaque station est prétraitée comme si elle était seule (independantes=True)."""
+    meta = ETAT["meta"]
+    stations = [r.station for r in requetes]
+    inconnues = [s for s in stations if s not in meta["stations"]]
+    if inconnues:
+        raise HTTPException(422, f"Station inconnue : {inconnues}")
+    if len(set(stations)) != len(stations):
+        raise HTTPException(422, "Une station apparaît deux fois dans le lot")
+    noms = requetes[0].modeles or INDIVIDUELS
+    hors = [n for n in noms if n not in INDIVIDUELS]
+    if hors:
+        raise HTTPException(422, f"Modèles non individuels : {hors}")
+    lignes = [dict(m.ligne(), station=r.station) for r in requetes for m in r.historique]
+    try:
+        fenetre, fin = fenetre_depuis_brut(lignes, stations, meta, independantes=True)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    probas = {n: _probas(n, fenetre) for n in noms}
+    actuel = pm25_courant(fenetre, meta)
+    reponses = []
+    for i, s in enumerate(stations):
+        p = {n: probas[n][i].astype(float).round(4).tolist() for n in noms}
+        reponses.append({"station": s, "heure": str(fin), "horizon_h": pp.HORIZON,
+                         "pm25_actuel": round(float(actuel[i]), 1), "probas": p,
+                         "classes": {n: int(np.argmax(v)) for n, v in p.items()}})
+    return reponses
+
+
+@app.post("/prevoir_station")
+def prevoir_station(req: RequeteStation):
+    """Prévision d'UNE station à partir de SES mesures seulement (modèles individuels)."""
+    return _prevoir_lot([req])[0]
+
+
+@app.post("/prevoir_stations")
+def prevoir_stations(lot: RequeteLot):
+    """Plusieurs stations en un appel (utilisé par l'agent ServiceModeles pour aller vite).
+    Résultat identique à un appel /prevoir_station par station."""
+    return _prevoir_lot(lot.requetes)
+
+
+@app.post("/prevoir_central")
+def prevoir_central(req: RequeteCentrale):
+    """Prévision de toutes les stations par un modèle central (GNN, ensemble final...)."""
+    meta = ETAT["meta"]
+    nom = req.modele or nom_defaut()
+    if any(m.station is None for m in req.historique):
+        raise HTTPException(422, "Chaque mesure doit indiquer sa station")
+    try:
+        fenetre, fin = fenetre_depuis_brut([m.ligne() for m in req.historique],
+                                           meta["stations"], meta,
+                                           longueur=ETAT["modeles"][nom].fenetre
+                                           if nom in ETAT["modeles"] else pp.FENETRE)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    p = _probas(nom, fenetre)
+    return {"modele": nom, "heure": str(fin), "horizon_h": pp.HORIZON,
+            "stations": {s: {"probas": p[i].astype(float).round(4).tolist(),
+                             "classe": int(np.argmax(p[i]))}
+                         for i, s in enumerate(meta["stations"])}}

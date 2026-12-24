@@ -146,9 +146,10 @@ def ajuster(df_train):
 
 
 # ---------------------------------------------------------------- transformation
-def _imputer(df, mediane, rapport=None):
+def _imputer(df, mediane, rapport=None, spatial=True):
     """1) report causal <= 3 h ; 2) moyenne des autres stations à la même heure ;
-    3) médiane de la station (train). Aucune valeur future n'est utilisée."""
+    3) médiane de la station (train). Aucune valeur future n'est utilisée.
+    spatial=False : saute l'étape 2 (station qui ne connaît que ses propres mesures)."""
     df = df.copy()
     station = df.index.get_level_values("station")
     manquant_initial = df["PM2.5"].isna()
@@ -158,8 +159,8 @@ def _imputer(df, mediane, rapport=None):
     apres_report = df[MESURES].isna().sum()
 
     heure = df.index.get_level_values("timestamp")
-    spatial = df[MESURES].groupby(heure).transform("mean")
-    df[MESURES] = df[MESURES].fillna(spatial)
+    if spatial:
+        df[MESURES] = df[MESURES].fillna(df[MESURES].groupby(heure).transform("mean"))
     apres_spatial = df[MESURES].isna().sum()
 
     if mediane is not None:
@@ -192,9 +193,9 @@ def _deriver(df):
     return out
 
 
-def transformer(df, params, rapport=None):
+def transformer(df, params, rapport=None, spatial=True):
     """Table nettoyée -> features normalisées (mêmes étapes hors ligne et en ligne)."""
-    imputé = _imputer(df, params["medianes"], rapport)
+    imputé = _imputer(df, params["medianes"], rapport, spatial)
     imputé["wd"] = imputé["wd"].fillna(params["vent_mode"])
     derive = _deriver(imputé)
     moyenne, ecart = pd.Series(params["moyenne"]), pd.Series(params["ecart_type"])
@@ -242,6 +243,22 @@ def charger_donnees(dossier=OUT):
     arrays = dict(np.load(dossier / "donnees.npz"))
     meta = json.loads((dossier / "meta.json").read_text(encoding="utf-8"))
     return arrays, meta
+
+
+# ---------------------------------------------------------------- flux de rejeu (agents)
+HISTORIQUE_FLUX = 72  # heures fournies avant la période : mémoire initiale des agents
+
+
+def ecrire_flux(brut, heures, parts, sortie=OUT):
+    """Données BRUTES (avec leurs défauts) de la validation et du test, rejouées heure par
+    heure par les agents. La validation sert à régler les agents, le test à l'expérience."""
+    for nom in ("validation", "test"):
+        debut, fin = parts[nom]
+        debut_flux = heures[debut - HISTORIQUE_FLUX]
+        dans = (brut["timestamp"] >= debut_flux) & (brut["timestamp"] <= heures[fin - 1])
+        flux = brut[dans].sort_values(["timestamp", "station"])
+        flux[["timestamp", "station"] + MESURES + ["wd"]].to_csv(sortie / f"flux_{nom}.csv",
+                                                                 index=False)
 
 
 # ---------------------------------------------------------------- pipeline complet
@@ -306,11 +323,7 @@ def executer(dossier_brut=RAW, sortie=OUT):
     (sortie / "rapport_qualite.json").write_text(json.dumps(rapport, indent=1, ensure_ascii=False),
                                                  encoding="utf-8")
 
-    # Flux de rejeu pour les agents : données BRUTES de la période de test (+ 24 h d'historique),
-    # avec leurs défauts, pour que les agents aient de vraies anomalies à détecter.
-    debut_test = heures[parts["test"][0] - FENETRE]
-    flux = brut[brut["timestamp"] >= debut_test].sort_values(["timestamp", "station"])
-    flux.to_csv(sortie / "flux_test.csv", index=False)
+    ecrire_flux(brut, heures, parts, sortie)
     log.info("Terminé : %d heures, %d features, échantillons %s", T, len(FEATURES),
              {k: v["echantillons"] for k, v in decoupage.items()})
     return rapport
