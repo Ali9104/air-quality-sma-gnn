@@ -49,4 +49,4 @@ Le rejeu des données de **test** heure par heure est une **simulation** (aucun 
 `etat.json` (supervision), `resume.json` (compteurs). Option `--rapide` : seuls les compteurs.
 
 Options de `Lanceur` : `--flux`, `--mode seul|collaboratif`, `--seuil`, `--vitesse-ms`
-(0 = au plus vite), `--modele`, `--sortie`, `--heures`, `--rapide`, `--gui`, `--api`, `--port`.
+(0 = au plus vite), `--modele`, `--modele-fixe` (le Coordinateur ne change jamais de modèle), `--sortie`, `--heures`, `--rapide`, `--gui`, `--api`, `--port`.

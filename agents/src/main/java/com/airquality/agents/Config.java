@@ -66,6 +66,7 @@ public final class Config {
     public final boolean journalComplet;
     public final int heuresMax;
     public final String port;
+    public final boolean modeleFixe;
 
     // ---- métadonnées
     public final List<String> stations = new ArrayList<>();
@@ -90,6 +91,7 @@ public final class Config {
         journalComplet = !opts.containsKey("rapide");
         heuresMax = Integer.parseInt(opts.getOrDefault("heures", "0"));
         port = opts.getOrDefault("port", "1100");
+        modeleFixe = opts.containsKey("modele-fixe");
 
         JsonNode meta = new ObjectMapper().readTree(
                 racine.resolve("data/processed/meta.json").toFile());

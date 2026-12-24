@@ -22,6 +22,7 @@ import java.time.Duration;
  *   --seuil 0.6           confiance en dessous de laquelle une station demande de l'aide
  *   --vitesse-ms 1000     durée réelle d'une heure simulée (0 = au plus vite)
  *   --modele NOM          modèle initial (défaut gradient_boosting)
+ *   --modele-fixe         le Coordinateur ne change jamais de modèle
  *   --sortie DOSSIER      journaux (défaut runtime/<mode>)
  *   --heures N            ne rejouer que N heures
  *   --rapide              ne pas écrire chaque message (expériences longues)

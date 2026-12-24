@@ -47,7 +47,8 @@ public class CoordinateurAgent extends AgentJournalise {
         addBehaviour(new WakerBehaviour(this, 500) {
             @Override
             protected void onWake() {
-                diffuserModele("modèle initial (meilleur modèle individuel sur la validation)");
+                diffuserModele(config.modeleFixe ? "modèle choisi par l'utilisateur (fixe)"
+                        : "modèle initial ; le Coordinateur en changera si un autre fait mieux");
             }
         });
         addBehaviour(new CyclicBehaviour(this) {
@@ -126,6 +127,9 @@ public class CoordinateurAgent extends AgentJournalise {
 
     private void choisirModele(String heure) {
         int plein = Config.FENETRE_SCORE_H * config.stations.size();
+        if (config.modeleFixe) {
+            return;                       // modèle imposé par l'utilisateur (tableau de bord)
+        }
         if (heuresDepuisChangement < Config.PAUSE_CHANGEMENT_H
                 || resultats.getOrDefault(modele, new ArrayDeque<>()).size() < plein) {
             return;
@@ -177,6 +181,7 @@ public class CoordinateurAgent extends AgentJournalise {
         e.put("type", "coordinateur");
         e.put("heure", heure);
         e.put("modele", modele);
+        e.put("modele_fixe", config.modeleFixe);
         e.put("scores_72h", scores());
         e.put("alerte_ville", alerteVille);
         e.put("stations_en_alerte", enAlerte);
