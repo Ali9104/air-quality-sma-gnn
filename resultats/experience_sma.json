@@ -1,0 +1,1057 @@
+{
+ "seuils_testes": [
+  0.0,
+  0.45,
+  0.6
+ ],
+ "validation": {
+  "val_seul_propre": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_seul_propre",
+   "mode": "seul",
+   "flux": "flux_validation.csv",
+   "seuil": 0.0,
+   "duree_s": 801.3,
+   "global": {
+    "f1_macro": 0.5057760774729896,
+    "accuracy": 0.580522324638818,
+    "f1_par_classe": [
+     0.7933,
+     0.4881,
+     0.3663,
+     0.2854,
+     0.4266,
+     0.675
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.5057760774729896,
+    "accuracy": 0.580522324638818,
+    "f1_par_classe": [
+     0.7933,
+     0.4881,
+     0.3663,
+     0.2854,
+     0.4266,
+     0.675
+    ],
+    "n": 61188
+   },
+   "aide": {
+    "taux_demande": 0.0,
+    "classe_changee_par_le_vote": 0.0,
+    "juste_avant_vote": null,
+    "juste_apres_vote": null
+   },
+   "messages_total": 260897,
+   "messages_par_heure": 48.93042010502626,
+   "messages": {
+    "alerte-ville INFORM": 106,
+    "choix-modele INFORM": 74,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 8024,
+    "alerte-ville-debut": 53,
+    "alerte-ville-fin": 53,
+    "changement-modele": 949,
+    "valeur-ecartee": 1384
+   }
+  },
+  "val_seul_pannes": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_seul_pannes",
+   "mode": "seul",
+   "flux": "flux_validation_pannes.csv",
+   "seuil": 0.0,
+   "duree_s": 801.652,
+   "global": {
+    "f1_macro": 0.4915933359922673,
+    "accuracy": 0.5685918807609335,
+    "f1_par_classe": [
+     0.7785,
+     0.4855,
+     0.3562,
+     0.2895,
+     0.4086,
+     0.6311
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.4915933359922673,
+    "accuracy": 0.5685918807609335,
+    "f1_par_classe": [
+     0.7785,
+     0.4855,
+     0.3562,
+     0.2895,
+     0.4086,
+     0.6311
+    ],
+    "n": 61188
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.23277628941465386,
+    "accuracy": 0.31121134020618557,
+    "f1_par_classe": [
+     0.4872,
+     0.3523,
+     0.2145,
+     0.1083,
+     0.0522,
+     0.1821
+    ],
+    "n": 3104
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5110090690060424,
+    "accuracy": 0.5823462571448247,
+    "f1_par_classe": [
+     0.7903,
+     0.4936,
+     0.3637,
+     0.296,
+     0.436,
+     0.6864
+    ],
+    "n": 58084
+   },
+   "detection": {
+    "rappel": 0.6163015463917526,
+    "rappel_par_type": {
+     "bloque": 0.774896265560166,
+     "derive": 0.07939508506616257,
+     "absent": 1.0
+    },
+    "fausses_alarmes_pct": 0.14806142827628951
+   },
+   "aide": {
+    "taux_demande": 0.0,
+    "classe_changee_par_le_vote": 0.0,
+    "juste_avant_vote": null,
+    "juste_apres_vote": null
+   },
+   "messages_total": 260897,
+   "messages_par_heure": 48.93042010502626,
+   "messages": {
+    "alerte-ville INFORM": 110,
+    "choix-modele INFORM": 70,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 8733,
+    "alerte-ville-debut": 55,
+    "alerte-ville-fin": 55,
+    "changement-modele": 897,
+    "valeur-ecartee": 3299
+   }
+  },
+  "val_collab_0.0_propre": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_collab_0.0_propre",
+   "mode": "collaboratif",
+   "flux": "flux_validation.csv",
+   "seuil": 0.0,
+   "duree_s": 1640.815,
+   "global": {
+    "f1_macro": 0.5062114625688491,
+    "accuracy": 0.5804406092697915,
+    "f1_par_classe": [
+     0.7928,
+     0.4876,
+     0.3632,
+     0.2875,
+     0.4308,
+     0.6753
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.5063635731915659,
+    "accuracy": 0.5805550107864287,
+    "f1_par_classe": [
+     0.7928,
+     0.4878,
+     0.364,
+     0.2876,
+     0.4307,
+     0.6753
+    ],
+    "n": 61188
+   },
+   "aide": {
+    "taux_demande": 0.016326730731515984,
+    "classe_changee_par_le_vote": 0.06606606606606606,
+    "juste_avant_vote": 0.5485485485485485,
+    "juste_apres_vote": 0.5415415415415415
+   },
+   "messages_total": 337251,
+   "messages_par_heure": 63.25037509377344,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 5058,
+    "aide-prevision CFP": 1422,
+    "aide-prevision PROPOSE": 5058,
+    "aide-prevision REFUSE": 822,
+    "alerte-ville INFORM": 116,
+    "choix-modele INFORM": 74,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "mesure-partagee INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 7954,
+    "alerte-ville-debut": 58,
+    "alerte-ville-fin": 58,
+    "changement-modele": 949,
+    "demande-aide": 1422,
+    "remplacement-valeur": 1296,
+    "reputation": 874,
+    "valeur-ecartee": 130,
+    "vote-pondere": 1422
+   }
+  },
+  "val_collab_0.0_pannes": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_collab_0.0_pannes",
+   "mode": "collaboratif",
+   "flux": "flux_validation_pannes.csv",
+   "seuil": 0.0,
+   "duree_s": 1641.003,
+   "global": {
+    "f1_macro": 0.507943727172821,
+    "accuracy": 0.5805550107864287,
+    "f1_par_classe": [
+     0.7933,
+     0.4836,
+     0.3632,
+     0.2985,
+     0.4292,
+     0.68
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.5074712756063414,
+    "accuracy": 0.5797542001699679,
+    "f1_par_classe": [
+     0.7925,
+     0.4825,
+     0.3625,
+     0.2988,
+     0.4295,
+     0.6791
+    ],
+    "n": 61188
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.4815613674683548,
+    "accuracy": 0.5763530927835051,
+    "f1_par_classe": [
+     0.808,
+     0.4698,
+     0.3581,
+     0.2433,
+     0.3948,
+     0.6154
+    ],
+    "n": 3104
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5093887606572493,
+    "accuracy": 0.5807795606363199,
+    "f1_par_classe": [
+     0.7924,
+     0.4843,
+     0.3634,
+     0.3016,
+     0.4312,
+     0.6834
+    ],
+    "n": 58084
+   },
+   "detection": {
+    "rappel": 0.8930412371134021,
+    "rappel_par_type": {
+     "bloque": 0.774896265560166,
+     "derive": 0.8913043478260869,
+     "absent": 1.0
+    },
+    "fausses_alarmes_pct": 0.2117622753253908
+   },
+   "aide": {
+    "taux_demande": 0.06120481140092829,
+    "classe_changee_par_le_vote": 0.08785046728971962,
+    "juste_avant_vote": 0.5703604806408544,
+    "juste_apres_vote": 0.5834445927903872
+   },
+   "messages_total": 360420,
+   "messages_par_heure": 67.59564891222806,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 14974,
+    "aide-prevision CFP": 4207,
+    "aide-prevision PROPOSE": 14974,
+    "aide-prevision REFUSE": 1380,
+    "alerte-ville INFORM": 112,
+    "choix-modele INFORM": 72,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "mesure-partagee INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 8057,
+    "alerte-ville-debut": 56,
+    "alerte-ville-fin": 56,
+    "changement-modele": 923,
+    "demande-aide": 4207,
+    "remplacement-valeur": 4094,
+    "reputation": 1491,
+    "valeur-ecartee": 117,
+    "vote-pondere": 4207
+   }
+  },
+  "val_collab_0.45_propre": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_collab_0.45_propre",
+   "mode": "collaboratif",
+   "flux": "flux_validation.csv",
+   "seuil": 0.45,
+   "duree_s": 811.918,
+   "global": {
+    "f1_macro": 0.5088030853513188,
+    "accuracy": 0.582761325750147,
+    "f1_par_classe": [
+     0.7945,
+     0.4888,
+     0.3612,
+     0.2893,
+     0.4371,
+     0.6819
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.5065139677704186,
+    "accuracy": 0.5806857553768713,
+    "f1_par_classe": [
+     0.7928,
+     0.4878,
+     0.3644,
+     0.288,
+     0.4307,
+     0.6753
+    ],
+    "n": 61188
+   },
+   "aide": {
+    "taux_demande": 0.22102373014316531,
+    "classe_changee_par_le_vote": 0.1782017154687962,
+    "juste_avant_vote": 0.33695652173913043,
+    "juste_apres_vote": 0.3463472345459923
+   },
+   "messages_total": 457617,
+   "messages_par_heure": 85.82464366091523,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 58049,
+    "aide-prevision CFP": 14609,
+    "aide-prevision PROPOSE": 58049,
+    "aide-prevision REFUSE": 2023,
+    "alerte-ville INFORM": 112,
+    "choix-modele INFORM": 74,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "mesure-partagee INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 7971,
+    "alerte-ville-debut": 56,
+    "alerte-ville-fin": 56,
+    "changement-modele": 949,
+    "demande-aide": 14609,
+    "remplacement-valeur": 1296,
+    "reputation": 13788,
+    "valeur-ecartee": 130,
+    "vote-pondere": 14609
+   }
+  },
+  "val_collab_0.45_pannes": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_collab_0.45_pannes",
+   "mode": "collaboratif",
+   "flux": "flux_validation_pannes.csv",
+   "seuil": 0.45,
+   "duree_s": 812.743,
+   "global": {
+    "f1_macro": 0.5128338309169832,
+    "accuracy": 0.5844610054259005,
+    "f1_par_classe": [
+     0.7956,
+     0.4856,
+     0.3667,
+     0.3031,
+     0.4409,
+     0.6852
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.5092531795906813,
+    "accuracy": 0.5805876969340393,
+    "f1_par_classe": [
+     0.7924,
+     0.4826,
+     0.3648,
+     0.3009,
+     0.4365,
+     0.6782
+    ],
+    "n": 61188
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.4843910395806201,
+    "accuracy": 0.5782860824742269,
+    "f1_par_classe": [
+     0.8105,
+     0.4668,
+     0.3624,
+     0.2478,
+     0.4082,
+     0.6107
+    ],
+    "n": 3104
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5143827908892468,
+    "accuracy": 0.5847909923558984,
+    "f1_par_classe": [
+     0.7948,
+     0.4865,
+     0.3669,
+     0.3062,
+     0.4428,
+     0.6892
+    ],
+    "n": 58084
+   },
+   "detection": {
+    "rappel": 0.8930412371134021,
+    "rappel_par_type": {
+     "bloque": 0.774896265560166,
+     "derive": 0.8913043478260869,
+     "absent": 1.0
+    },
+    "fausses_alarmes_pct": 0.2117622753253908
+   },
+   "aide": {
+    "taux_demande": 0.253105184023011,
+    "classe_changee_par_le_vote": 0.16465422612513722,
+    "juste_avant_vote": 0.38425776457674177,
+    "juste_apres_vote": 0.3995609220636663
+   },
+   "messages_total": 472017,
+   "messages_par_heure": 88.52531882970743,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 63048,
+    "aide-prevision CFP": 16603,
+    "aide-prevision PROPOSE": 63048,
+    "aide-prevision REFUSE": 4441,
+    "alerte-ville INFORM": 106,
+    "choix-modele INFORM": 70,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "mesure-partagee INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 7894,
+    "alerte-ville-debut": 53,
+    "alerte-ville-fin": 53,
+    "changement-modele": 897,
+    "demande-aide": 16603,
+    "remplacement-valeur": 4094,
+    "reputation": 13489,
+    "valeur-ecartee": 117,
+    "vote-pondere": 16603
+   }
+  },
+  "val_collab_0.6_propre": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_collab_0.6_propre",
+   "mode": "collaboratif",
+   "flux": "flux_validation.csv",
+   "seuil": 0.6,
+   "duree_s": 753.2,
+   "global": {
+    "f1_macro": 0.5090536698600686,
+    "accuracy": 0.5841504870235994,
+    "f1_par_classe": [
+     0.7963,
+     0.4905,
+     0.3619,
+     0.2891,
+     0.4329,
+     0.6835
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.5064531282211201,
+    "accuracy": 0.5806367261554554,
+    "f1_par_classe": [
+     0.7928,
+     0.4878,
+     0.3643,
+     0.2878,
+     0.4307,
+     0.6753
+    ],
+    "n": 61188
+   },
+   "aide": {
+    "taux_demande": 0.42524678041446035,
+    "classe_changee_par_le_vote": 0.12778631821675634,
+    "juste_avant_vote": 0.3983858570330515,
+    "juste_apres_vote": 0.4066487317448117
+   },
+   "messages_total": 579947,
+   "messages_par_heure": 108.76725431357839,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 112071,
+    "aide-prevision CFP": 27703,
+    "aide-prevision PROPOSE": 112071,
+    "aide-prevision REFUSE": 3211,
+    "alerte-ville INFORM": 116,
+    "choix-modele INFORM": 74,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "mesure-partagee INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 7966,
+    "alerte-ville-debut": 58,
+    "alerte-ville-fin": 58,
+    "changement-modele": 949,
+    "demande-aide": 27703,
+    "remplacement-valeur": 1296,
+    "reputation": 26639,
+    "valeur-ecartee": 130,
+    "vote-pondere": 27703
+   }
+  },
+  "val_collab_0.6_pannes": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\val_collab_0.6_pannes",
+   "mode": "collaboratif",
+   "flux": "flux_validation_pannes.csv",
+   "seuil": 0.6,
+   "duree_s": 741.43,
+   "global": {
+    "f1_macro": 0.5135495279985302,
+    "accuracy": 0.5852454729685559,
+    "f1_par_classe": [
+     0.7962,
+     0.4859,
+     0.3674,
+     0.3033,
+     0.4399,
+     0.6886
+    ],
+    "n": 61188
+   },
+   "local_seul": {
+    "f1_macro": 0.509213888253201,
+    "accuracy": 0.5805059815650128,
+    "f1_par_classe": [
+     0.7924,
+     0.4826,
+     0.3647,
+     0.3001,
+     0.4363,
+     0.679
+    ],
+    "n": 61188
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.4863203055773213,
+    "accuracy": 0.5798969072164949,
+    "f1_par_classe": [
+     0.8096,
+     0.474,
+     0.3566,
+     0.2569,
+     0.41,
+     0.6107
+    ],
+    "n": 3104
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5150281301758624,
+    "accuracy": 0.5855312994972798,
+    "f1_par_classe": [
+     0.7954,
+     0.4865,
+     0.3679,
+     0.306,
+     0.4416,
+     0.6927
+    ],
+    "n": 58084
+   },
+   "detection": {
+    "rappel": 0.8930412371134021,
+    "rappel_par_type": {
+     "bloque": 0.774896265560166,
+     "derive": 0.8913043478260869,
+     "absent": 1.0
+    },
+    "fausses_alarmes_pct": 0.2117622753253908
+   },
+   "aide": {
+    "taux_demande": 0.45092174936262014,
+    "classe_changee_par_le_vote": 0.12297488311405894,
+    "juste_avant_vote": 0.4191584212243123,
+    "juste_apres_vote": 0.42966909499474465
+   },
+   "messages_total": 588988,
+   "messages_par_heure": 110.4628657164291,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 113644,
+    "aide-prevision CFP": 29282,
+    "aide-prevision PROPOSE": 113644,
+    "aide-prevision REFUSE": 7547,
+    "alerte-ville INFORM": 100,
+    "choix-modele INFORM": 70,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5332,
+    "mesure-capteur INFORM": 63984,
+    "mesure-partagee INFORM": 63984,
+    "prevision-finale INFORM": 63984,
+    "prevision-locale INFORM": 63708,
+    "prevision-locale REQUEST": 63708
+   },
+   "decisions": {
+    "alerte": 7876,
+    "alerte-ville-debut": 50,
+    "alerte-ville-fin": 50,
+    "changement-modele": 897,
+    "demande-aide": 29282,
+    "remplacement-valeur": 4094,
+    "reputation": 25828,
+    "valeur-ecartee": 117,
+    "vote-pondere": 29282
+   }
+  }
+ },
+ "seuil_retenu": 0.6,
+ "score_validation_par_seuil": {
+  "0.0": 0.507077594870835,
+  "0.45": 0.510818458134151,
+  "0.6": 0.5113015989292994
+ },
+ "test": {
+  "test_seul_propre": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\test_seul_propre",
+   "mode": "seul",
+   "flux": "flux_test.csv",
+   "seuil": 0.0,
+   "duree_s": 1626.905,
+   "global": {
+    "f1_macro": 0.5030770183306758,
+    "accuracy": 0.5836530142509672,
+    "f1_par_classe": [
+     0.806,
+     0.4539,
+     0.3965,
+     0.2947,
+     0.4695,
+     0.5979
+    ],
+    "n": 61259
+   },
+   "local_seul": {
+    "f1_macro": 0.5030770183306758,
+    "accuracy": 0.5836530142509672,
+    "f1_par_classe": [
+     0.806,
+     0.4539,
+     0.3965,
+     0.2947,
+     0.4695,
+     0.5979
+    ],
+    "n": 61259
+   },
+   "aide": {
+    "taux_demande": 0.0,
+    "classe_changee_par_le_vote": 0.0,
+    "juste_avant_vote": null,
+    "juste_apres_vote": null
+   },
+   "messages_total": 260865,
+   "messages_par_heure": 48.93359594822735,
+   "messages": {
+    "alerte-ville INFORM": 128,
+    "choix-modele INFORM": 69,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5331,
+    "mesure-capteur INFORM": 63972,
+    "prevision-finale INFORM": 63972,
+    "prevision-locale INFORM": 63696,
+    "prevision-locale REQUEST": 63696
+   },
+   "decisions": {
+    "alerte": 12921,
+    "alerte-ville-debut": 64,
+    "alerte-ville-fin": 64,
+    "changement-modele": 884,
+    "valeur-ecartee": 1447
+   }
+  },
+  "test_seul_pannes": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\test_seul_pannes",
+   "mode": "seul",
+   "flux": "flux_test_pannes.csv",
+   "seuil": 0.0,
+   "duree_s": 1626.811,
+   "global": {
+    "f1_macro": 0.486580865945137,
+    "accuracy": 0.5701692812484697,
+    "f1_par_classe": [
+     0.7973,
+     0.4472,
+     0.3844,
+     0.2883,
+     0.4389,
+     0.5634
+    ],
+    "n": 61259
+   },
+   "local_seul": {
+    "f1_macro": 0.486580865945137,
+    "accuracy": 0.5701692812484697,
+    "f1_par_classe": [
+     0.7973,
+     0.4472,
+     0.3844,
+     0.2883,
+     0.4389,
+     0.5634
+    ],
+    "n": 61259
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.22599113777102978,
+    "accuracy": 0.2736179146256123,
+    "f1_par_classe": [
+     0.4791,
+     0.3294,
+     0.2373,
+     0.0553,
+     0.0687,
+     0.1862
+    ],
+    "n": 2858
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5015132823981038,
+    "accuracy": 0.5846817691477886,
+    "f1_par_classe": [
+     0.8071,
+     0.4544,
+     0.3936,
+     0.2995,
+     0.4586,
+     0.596
+    ],
+    "n": 58401
+   },
+   "detection": {
+    "rappel": 0.5916724982505248,
+    "rappel_par_type": {
+     "bloque": 0.7685185185185185,
+     "derive": 0.08341232227488152,
+     "absent": 1.0
+    },
+    "fausses_alarmes_pct": 0.17465454358658242
+   },
+   "aide": {
+    "taux_demande": 0.0,
+    "classe_changee_par_le_vote": 0.0,
+    "juste_avant_vote": null,
+    "juste_apres_vote": null
+   },
+   "messages_total": 260865,
+   "messages_par_heure": 48.93359594822735,
+   "messages": {
+    "alerte-ville INFORM": 124,
+    "choix-modele INFORM": 73,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5331,
+    "mesure-capteur INFORM": 63972,
+    "prevision-finale INFORM": 63972,
+    "prevision-locale INFORM": 63696,
+    "prevision-locale REQUEST": 63696
+   },
+   "decisions": {
+    "alerte": 13330,
+    "alerte-ville-debut": 62,
+    "alerte-ville-fin": 62,
+    "changement-modele": 936,
+    "valeur-ecartee": 3155
+   }
+  },
+  "test_collaboratif_propre": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\test_collaboratif_propre",
+   "mode": "collaboratif",
+   "flux": "flux_test.csv",
+   "seuil": 0.6,
+   "duree_s": 663.9,
+   "global": {
+    "f1_macro": 0.5072347972426655,
+    "accuracy": 0.589529701758109,
+    "f1_par_classe": [
+     0.8109,
+     0.4582,
+     0.4009,
+     0.3044,
+     0.4681,
+     0.601
+    ],
+    "n": 61259
+   },
+   "local_seul": {
+    "f1_macro": 0.503602828669318,
+    "accuracy": 0.5850895378638241,
+    "f1_par_classe": [
+     0.8071,
+     0.4548,
+     0.4004,
+     0.2961,
+     0.4649,
+     0.5983
+    ],
+    "n": 61259
+   },
+   "aide": {
+    "taux_demande": 0.4376989503583147,
+    "classe_changee_par_le_vote": 0.13870137619811285,
+    "juste_avant_vote": 0.41502256368179613,
+    "juste_apres_vote": 0.42516689665460783
+   },
+   "messages_total": 585297,
+   "messages_par_heure": 109.79122115925718,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 114195,
+    "aide-prevision CFP": 28385,
+    "aide-prevision PROPOSE": 114195,
+    "aide-prevision REFUSE": 3677,
+    "alerte-ville INFORM": 136,
+    "choix-modele INFORM": 69,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5331,
+    "mesure-capteur INFORM": 63972,
+    "mesure-partagee INFORM": 63972,
+    "prevision-finale INFORM": 63972,
+    "prevision-locale INFORM": 63696,
+    "prevision-locale REQUEST": 63696
+   },
+   "decisions": {
+    "alerte": 13250,
+    "alerte-ville-debut": 68,
+    "alerte-ville-fin": 68,
+    "changement-modele": 884,
+    "demande-aide": 28385,
+    "remplacement-valeur": 1121,
+    "reputation": 27198,
+    "valeur-ecartee": 360,
+    "vote-pondere": 28385
+   }
+  },
+  "test_collaboratif_pannes": {
+   "dossier": "C:\\Users\\selbe\\OneDrive\\Desktop\\projects\\air-quality-sma-gnn\\air-quality-sma-gnn\\air-quality-sma-gnn\\runtime\\experience\\test_collaboratif_pannes",
+   "mode": "collaboratif",
+   "flux": "flux_test_pannes.csv",
+   "seuil": 0.6,
+   "duree_s": 673.966,
+   "global": {
+    "f1_macro": 0.5062685593143958,
+    "accuracy": 0.5879789092215022,
+    "f1_par_classe": [
+     0.8095,
+     0.4602,
+     0.3979,
+     0.3045,
+     0.4685,
+     0.597
+    ],
+    "n": 61259
+   },
+   "local_seul": {
+    "f1_macro": 0.5011337605873408,
+    "accuracy": 0.5825919456732889,
+    "f1_par_classe": [
+     0.806,
+     0.4539,
+     0.3958,
+     0.296,
+     0.4635,
+     0.5915
+    ],
+    "n": 61259
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.47634702191048534,
+    "accuracy": 0.5363890832750174,
+    "f1_par_classe": [
+     0.7751,
+     0.4573,
+     0.4112,
+     0.2801,
+     0.3943,
+     0.5401
+    ],
+    "n": 2858
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5078284277786759,
+    "accuracy": 0.5905035872673413,
+    "f1_par_classe": [
+     0.8108,
+     0.4604,
+     0.397,
+     0.3059,
+     0.4723,
+     0.6006
+    ],
+    "n": 58401
+   },
+   "detection": {
+    "rappel": 0.8890832750174947,
+    "rappel_par_type": {
+     "bloque": 0.7685185185185185,
+     "derive": 0.8890995260663507,
+     "absent": 1.0
+    },
+    "fausses_alarmes_pct": 0.22944812588825536
+   },
+   "aide": {
+    "taux_demande": 0.4551820956920616,
+    "classe_changee_par_le_vote": 0.13323052646679098,
+    "juste_avant_vote": 0.4204203127241429,
+    "juste_apres_vote": 0.4322550566633195
+   },
+   "messages_total": 590248,
+   "messages_par_heure": 110.7199399737385,
+   "messages": {
+    "aide-prevision ACCEPT-PROPOSAL": 113727,
+    "aide-prevision CFP": 29496,
+    "aide-prevision PROPOSE": 113727,
+    "aide-prevision REFUSE": 8459,
+    "alerte-ville INFORM": 130,
+    "choix-modele INFORM": 69,
+    "fin-rejeu INFORM": 1,
+    "heure-terminee INFORM": 5331,
+    "mesure-capteur INFORM": 63972,
+    "mesure-partagee INFORM": 63972,
+    "prevision-finale INFORM": 63972,
+    "prevision-locale INFORM": 63696,
+    "prevision-locale REQUEST": 63696
+   },
+   "decisions": {
+    "alerte": 13285,
+    "alerte-ville-debut": 65,
+    "alerte-ville-fin": 65,
+    "changement-modele": 884,
+    "demande-aide": 29496,
+    "remplacement-valeur": 3686,
+    "reputation": 26034,
+    "valeur-ecartee": 360,
+    "vote-pondere": 29496
+   }
+  }
+ },
+ "central": {
+  "propre": {
+   "modele": "final",
+   "flux": "flux_test.csv",
+   "global": {
+    "f1_macro": 0.5352151359642684,
+    "accuracy": 0.6125957002236406,
+    "f1_par_classe": [
+     0.8283,
+     0.5296,
+     0.4197,
+     0.3203,
+     0.5004,
+     0.6129
+    ],
+    "n": 61259
+   }
+  },
+  "pannes": {
+   "modele": "final",
+   "flux": "flux_test_pannes.csv",
+   "global": {
+    "f1_macro": 0.5254356169157404,
+    "accuracy": 0.6045805514291778,
+    "f1_par_classe": [
+     0.8241,
+     0.5233,
+     0.4108,
+     0.3102,
+     0.4886,
+     0.5956
+    ],
+    "n": 61259
+   },
+   "pendant_pannes": {
+    "f1_macro": 0.3912490498575747,
+    "accuracy": 0.44961511546536037,
+    "f1_par_classe": [
+     0.7016,
+     0.4046,
+     0.3291,
+     0.1818,
+     0.3017,
+     0.4287
+    ],
+    "n": 2858
+   },
+   "hors_pannes": {
+    "f1_macro": 0.5331193053757308,
+    "accuracy": 0.6121641752709713,
+    "f1_par_classe": [
+     0.8287,
+     0.5287,
+     0.4153,
+     0.3167,
+     0.4988,
+     0.6105
+    ],
+    "n": 58401
+   }
+  }
+ }
+}

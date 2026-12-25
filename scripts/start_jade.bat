@@ -1,11 +1,9 @@
 @echo off
-rem Usage: scripts\start_jade.bat [3st|12st]   (default 12st)
+rem Lance les agents JADE (le service de modèles doit tourner : scripts\start_api.bat).
+rem Exemples :
+rem   scripts\start_jade.bat                               rejeu du test, 1 s par heure
+rem   scripts\start_jade.bat --mode seul --vitesse-ms 200
+rem   scripts\start_jade.bat --flux data/processed/flux_test_pannes.csv --gui
+rem Options : voir agents/src/main/java/com/airquality/agents/Lanceur.java
 cd /d "%~dp0.."
-set "CFG=%~1"
-if "%CFG%"=="" set "CFG=12st"
-set "PY=python"
-if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
-"%PY%" scripts\check_api.py %CFG%
-if errorlevel 1 exit /b 1
-echo Starting JADE with configuration %CFG%
-call mvn -f agents/pom.xml "-Dairquality.config=%CFG%" exec:java
+call mvn -q -f agents/pom.xml compile exec:java "-Dexec.args=%*"

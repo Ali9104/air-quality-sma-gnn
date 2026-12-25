@@ -74,7 +74,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
                 <configuration>
-                    <mainClass>com.airquality.agents.Main</mainClass>
+                    <mainClass>com.airquality.agents.Lanceur</mainClass>
                 </configuration>
             </plugin>
 

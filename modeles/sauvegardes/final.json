@@ -1,0 +1,7 @@
+{
+ "type": "ensemble",
+ "composants": {
+  "gnn_final": 0.75,
+  "gradient_boosting_final": 0.25
+ }
+}

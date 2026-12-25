@@ -1,0 +1,178 @@
+{
+ "exploration": {
+  "lignes": 420768,
+  "stations": 12,
+  "periode": [
+   "2013-03-01 00:00:00",
+   "2017-02-28 23:00:00"
+  ],
+  "manquants_pct": {
+   "PM2.5": 2.08,
+   "PM10": 1.53,
+   "SO2": 2.14,
+   "NO2": 2.88,
+   "CO": 4.92,
+   "O3": 3.16,
+   "TEMP": 0.09,
+   "PRES": 0.09,
+   "DEWP": 0.1,
+   "RAIN": 0.09,
+   "WSPM": 0.08,
+   "wd": 0.43
+  }
+ },
+ "doublons": {
+  "lignes_brutes": 420768,
+  "supprimes": 0
+ },
+ "alignement": {
+  "heures": 35064,
+  "lignes_grille": 420768,
+  "lignes_ajoutees": 0
+ },
+ "aberrantes": {
+  "hors_bornes": {
+   "PM2.5": 0,
+   "PM10": 0,
+   "SO2": 0,
+   "NO2": 0,
+   "CO": 0,
+   "O3": 16,
+   "TEMP": 0,
+   "PRES": 0,
+   "DEWP": 0,
+   "RAIN": 0,
+   "WSPM": 0,
+   "DEWP>TEMP": 0
+  },
+  "capteurs_bloques": {
+   "PM2.5": 0,
+   "PM10": 0,
+   "NO2": 0,
+   "CO": 517,
+   "O3": 1143
+  },
+  "pm25_sup_pm10_conserves": 21312
+ },
+ "imputation": {
+  "PM2.5": {
+   "manquants": 8739,
+   "report_3h": 4543,
+   "spatial": 3896,
+   "mediane": 300
+  },
+  "PM10": {
+   "manquants": 6449,
+   "report_3h": 3515,
+   "spatial": 2634,
+   "mediane": 300
+  },
+  "SO2": {
+   "manquants": 9021,
+   "report_3h": 4291,
+   "spatial": 4394,
+   "mediane": 336
+  },
+  "NO2": {
+   "manquants": 12116,
+   "report_3h": 5540,
+   "spatial": 6240,
+   "mediane": 336
+  },
+  "CO": {
+   "manquants": 21218,
+   "report_3h": 7250,
+   "spatial": 12984,
+   "mediane": 984
+  },
+  "O3": {
+   "manquants": 14436,
+   "report_3h": 6707,
+   "spatial": 7057,
+   "mediane": 672
+  },
+  "TEMP": {
+   "manquants": 398,
+   "report_3h": 318,
+   "spatial": 8,
+   "mediane": 72
+  },
+  "PRES": {
+   "manquants": 393,
+   "report_3h": 317,
+   "spatial": 4,
+   "mediane": 72
+  },
+  "DEWP": {
+   "manquants": 403,
+   "report_3h": 323,
+   "spatial": 8,
+   "mediane": 72
+  },
+  "RAIN": {
+   "manquants": 390,
+   "report_3h": 318,
+   "spatial": 0,
+   "mediane": 72
+  },
+  "WSPM": {
+   "manquants": 318,
+   "report_3h": 270,
+   "spatial": 0,
+   "mediane": 48
+  }
+ },
+ "decoupage": {
+  "train": {
+   "heures": [
+    0,
+    24545
+   ],
+   "debut": "2013-03-01 00:00:00",
+   "fin": "2015-12-18 16:00:00",
+   "echantillons": 288032,
+   "classes": [
+    103090,
+    68961,
+    46174,
+    25284,
+    32338,
+    12185
+   ]
+  },
+  "validation": {
+   "heures": [
+    24545,
+    29805
+   ],
+   "debut": "2015-12-18 17:00:00",
+   "fin": "2016-07-24 20:00:00",
+   "echantillons": 61476,
+   "classes": [
+    25250,
+    15880,
+    9175,
+    4326,
+    4282,
+    2563
+   ]
+  },
+  "test": {
+   "heures": [
+    29805,
+    35064
+   ],
+   "debut": "2016-07-24 21:00:00",
+   "fin": "2017-02-28 23:00:00",
+   "echantillons": 61519,
+   "classes": [
+    25015,
+    12077,
+    8333,
+    4853,
+    7554,
+    3687
+   ]
+  }
+ }
+}

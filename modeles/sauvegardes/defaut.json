@@ -1,0 +1,6 @@
+{
+ "defaut": "final",
+ "critere": "ensemble choisi sur la validation, réentraîné sur train + validation",
+ "f1_validation": null,
+ "f1_test": 0.5352274267718342
+}

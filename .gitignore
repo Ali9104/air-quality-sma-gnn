@@ -26,3 +26,6 @@ venv/
 APDescription.txt
 MTPs-*.txt
 dashboard/runtime/
+
+# Journaux des agents (volumineux, régénérés à chaque rejeu)
+runtime/
